@@ -46,7 +46,7 @@ Antarmuka `PipelineDeps` memungkinkan jalur ini menggantikan encoder + muxer tan
 ## Checklist uji manual (pemilik produk, jendela Tauri)
 1. Tombol "Export video" ada di toolbar; dialog terbuka/tutup. Pesan peringatan muncul bila H.264/WebCodecs tidak didukung (jalankan `await probeVideoSupport()` di devtools untuk laporan lengkap, termasuk 720p vs 1080p).
 2. Show kecil (2-3 set) 720p tanpa audio: dialog simpan Windows muncul dengan nama `<show>.mp4`; tombol batal di dialog simpan: tidak ada error.
-3. Buka MP4 di pemutar (Windows Media Player/Filmes, VLC): berputar, durasi ~ durasi show (+ <= 1 frame), 1280x720, tanpa artefak aneh.
+3. Buka MP4 di pemutar (Windows Media Player/Movies & TV, VLC): berputar, durasi ~ durasi show (+ <= 1 frame), 1280x720, tanpa artefak aneh.
 4. Posisi performer pada beberapa count (mis. count 1, tengah transisi, akhir) sama dengan editor/playback; lapangan (garis, angka, hash sesuai standar) benar; y=0 di bawah.
 5. Label performer on/off, nomor count + birama/ketukan on/off, nama set on/off bekerja. Count mulai 1 (D15). Nama set berganti pada count yang benar.
 6. Show dengan tempo berubah: kecepatan gerak berubah di titik yang benar; durasi video = durasi playback.
