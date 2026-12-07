@@ -4,11 +4,13 @@ import { selectCurrentSet, useEditor } from "../store/editor";
 
 const input = "mt-1 w-full select-text rounded-md border border-gray-600 bg-gray-900 px-2 py-1.5 text-sm text-gray-100";
 
+const SIGNATURES = ["2/4", "3/4", "4/4", "5/4", "6/8", "7/8"];
+
 export function PropertiesPanel() {
   const show = useEditor((s) => s.show);
   const set = useEditor(selectCurrentSet);
   const selection = useEditor((s) => s.selection);
-  const { renameShow, renameSet, setDuration } = useEditor.getState();
+  const { renameShow, renameSet, setDuration, patchShow } = useEditor.getState();
   const extra = useRegistry((s) => s.sidePanels);
 
   const selected = show.performers.filter((p) => selection.includes(p.id) && set.positions[p.id]);
@@ -21,8 +23,41 @@ export function PropertiesPanel() {
           Nama
           <input className={input} value={show.name} onChange={(e) => renameShow(e.target.value)} />
         </label>
+        <div className="grid grid-cols-2 gap-2">
+          <label className="block text-xs text-gray-400">
+            Tempo (BPM)
+            <input
+              className={input}
+              type="number"
+              min={20}
+              max={300}
+              value={show.tempo}
+              onChange={(e) => {
+                const v = e.target.valueAsNumber;
+                if (Number.isFinite(v) && v >= 20 && v <= 300) patchShow({ tempo: v });
+              }}
+            />
+          </label>
+          <label className="block text-xs text-gray-400">
+            Birama
+            <select
+              className={input}
+              value={`${show.timeSignature.beats}/${show.timeSignature.unit}`}
+              onChange={(e) => {
+                const [beats, unit] = e.target.value.split("/").map(Number);
+                patchShow({ timeSignature: { beats, unit } });
+              }}
+            >
+              {(SIGNATURES.includes(`${show.timeSignature.beats}/${show.timeSignature.unit}`) ? SIGNATURES : [`${show.timeSignature.beats}/${show.timeSignature.unit}`, ...SIGNATURES]).map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
         <div className="text-xs text-gray-400">
-          {show.fieldType} · {show.tempo} BPM · {show.timeSignature.beats}/{show.timeSignature.unit} · {show.performers.length} performer
+          {show.fieldType} · {show.performers.length} performer
         </div>
       </section>
 
