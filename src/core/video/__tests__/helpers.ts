@@ -1,4 +1,5 @@
 import type { DrillSet, Show } from "../../model";
+import { presetField } from "../../field";
 
 export const mkSet = (id: string, startCount: number, durationCounts: number, positions: DrillSet["positions"] = {}): DrillSet => ({
   id,
@@ -14,7 +15,7 @@ export const mkShow = (sets: DrillSet[], patch: Partial<Show> = {}): Show => ({
   timeSignature: { beats: 4, unit: 4 },
   tempoMap: [],
   rehearsalMarks: [],
-  fieldType: "football",
+  field: presetField("football"), props: [],
   hashStandard: "college",
   performers: [
     { id: "p", label: "A1", color: "#ff0000" },

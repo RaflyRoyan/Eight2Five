@@ -1,5 +1,56 @@
 /** Semua koordinat dalam YARD. x: sepanjang lapangan (kiri→kanan), y: dari sideline depan (0) ke belakang. */
-export type FieldType = "football" | "indoor";
+/** Jenis lapangan. "custom" = persegi panjang bebas tanpa garis yard/hash football. */
+export type FieldType = "football" | "indoor" | "custom";
+
+/** Satuan input/tampilan panjang. Penyimpanan selalu yard. */
+export type LengthUnit = "yard" | "meter";
+
+/** Area tim: persegi panjang (yard, dari pojok kiri-depan lapangan) yang dipakai tim. Batas "keluar lapangan" mengacu ke sini. */
+export interface TeamArea {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Garis panduan vertikal: A di tengah, lalu B, C, ... berpasangan kiri dan kanan. */
+export interface GuideSettings {
+  /** Jumlah garis di tiap sisi A (0..25). */
+  count: number;
+  /** Jarak antar garis, yard. */
+  spacing: number;
+}
+
+/** Konfigurasi lapangan satu show (v3). Semua ukuran dalam yard. */
+export interface FieldConfig {
+  kind: FieldType;
+  width: number;
+  height: number;
+  /** Satuan untuk mengisi/menampilkan ukuran di UI. */
+  unit: LengthUnit;
+  teamArea: TeamArea | null;
+  guides: GuideSettings | null;
+}
+
+/** Properti panggung (v3): objek yang bisa berpindah antar set. */
+export type PropShape = "rect" | "circle";
+
+export interface Prop {
+  id: string;
+  label: string;
+  shape: PropShape;
+  /** Yard. Lingkaran: width = diameter, height diabaikan. */
+  width: number;
+  height: number;
+  color: string;
+}
+
+export interface PropPlacement {
+  x: number;
+  y: number;
+  /** Derajat, berlawanan jarum jam. */
+  rotation: number;
+}
 
 /** Standar hash mark. */
 export type HashStandard = "college" | "highschool" | "nfl";
@@ -24,6 +75,8 @@ export interface DrillSet {
   startCount: number;
   durationCounts: number;
   positions: Positions;
+  /** Posisi properti pada set ini (v3). Kosong/tidak ada = properti tidak ditaruh di set ini. */
+  propPlacements?: Record<string, PropPlacement>;
 }
 
 export interface TimeSignature {
@@ -70,15 +123,17 @@ export interface Show {
   /** Perubahan tempo setelah count 0, urut menurut count. */
   tempoMap: TempoChange[];
   rehearsalMarks: RehearsalMark[];
-  fieldType: FieldType;
+  field: FieldConfig;
   hashStandard: HashStandard;
   performers: Performer[];
+  /** Properti panggung (v3). */
+  props: Prop[];
   sets: DrillSet[];
   audio: AudioRef | null;
   validation: ValidationSettings;
 }
 
-export const CURRENT_VERSION = 2;
+export const CURRENT_VERSION = 3;
 
 /** Isi file .drill di disk. */
 export interface DrillFile {

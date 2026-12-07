@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { presetField } from "../field";
 import type { ExportOptions } from "../contracts";
 import type { DrillSet, Performer, Point, Show } from "../model";
 import { DEFAULT_VALIDATION } from "../model";
@@ -29,7 +30,7 @@ function mkShow(sets: Array<{ dur?: number; pos: Record<string, Point> }>, ids =
     return set;
   });
   return {
-    name: "Test Show", tempo: 120, timeSignature: { beats: 4, unit: 4 }, tempoMap: [], rehearsalMarks: [], fieldType: "football",
+    name: "Test Show", tempo: 120, timeSignature: { beats: 4, unit: 4 }, tempoMap: [], rehearsalMarks: [], field: presetField("football"), props: [],
     hashStandard: "college", performers, sets: ds, audio: null, validation: DEFAULT_VALIDATION, ...extra,
   };
 }

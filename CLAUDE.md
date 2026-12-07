@@ -16,7 +16,7 @@ Tauri 2 + Vite + React 19 + TypeScript (strict), Zustand, react-konva, Tailwind 
 - Fitur sudah ada (paket A–F): playback+tempo+metronom, alat bentuk+library formasi, export PDF, audio+waveform, validasi, export video MP4 (WebCodecs + mp4-muxer, tanpa FFmpeg). Dokumentasi tiap paket di `docs/packages/`.
 - Test boleh diletakkan di `__tests__` di sebelah modulnya (core, features, store).
 
-- Format .drill sekarang v2. Migrasi bertahap di `src/core/project.ts`; paket fitur tidak menaikkan versi sendiri.
+- Format .drill sekarang v3 (field/props, lihat D33). Migrasi bertahap di `src/core/project.ts`; paket fitur tidak menaikkan versi sendiri.
 - Kontrak antar paket di `src/core/contracts.ts` (hanya tipe). State per domain di `src/store/slots/`. UI fitur didaftarkan lewat `src/features/registry.ts` (menuItems, toolRailItems, transportItems, bottomTabs, sidePanels, canvasLayers, canvasOverlays), bukan mengedit App/MenuBar/FieldCanvas.
 - Editor read-only saat playback (`isEditingLocked`). Posisi per frame tidak boleh masuk state React/Zustand; render imperatif (lihat docs/DECISIONS.md D11).
 - Keputusan konvensi di `docs/DECISIONS.md`; pembagian paket kerja di `docs/WORKPACKAGES.md`. Jawaban OPEN jangan ditebak.

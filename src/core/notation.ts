@@ -1,12 +1,16 @@
 import {
   FOOTBALL,
+  fieldBounds,
+  fieldKind,
+  type FieldRef,
   GOAL_LINE_LEFT,
   GOAL_LINE_RIGHT,
   hashYards,
   yardsToSteps,
   type HashStandard,
 } from "./field";
-import type { FieldType, Point } from "./model";
+import { guideLines } from "./guides";
+import type { Point } from "./model";
 
 export interface Notation {
   /** Contoh: "2 steps inside 35 yard line (Side 1)" */
@@ -72,17 +76,27 @@ function verticalFootball(y: number, hash: HashStandard, precision: 0.5 | 1): st
 }
 
 /** Konversi koordinat lapangan (yard) ke notasi marching, step size 8-to-5. */
-export function toNotation(p: Point, fieldType: FieldType = "football", opts: NotationOptions = {}): Notation {
+export function toNotation(p: Point, field: FieldRef = "football", opts: NotationOptions = {}): Notation {
   const precision = opts.stepPrecision ?? 0.5;
-  if (fieldType === "football") {
+  if (fieldKind(field) === "football") {
     return { x: horizontalFootball(p.x, precision), y: verticalFootball(p.y, opts.hash ?? "college", precision) };
   }
-  // Indoor: relatif ke tepi kiri dan depan lantai.
-  const sx = roundSteps(yardsToSteps(p.x), precision);
-  const sy = roundSteps(yardsToSteps(p.y), precision);
+  // Indoor/custom: relatif ke area kerja (area tim bila ada, kalau tidak seluruh lantai).
+  const b = fieldBounds(field);
+  const sy = roundSteps(yardsToSteps(p.y - b.y), precision);
+  const y = sy === 0 ? "On front edge" : `${fmtSteps(Math.abs(sy))} ${sy > 0 ? "behind" : "in front of"} front edge`;
+  // Ada garis panduan: acuan = garis terdekat ("2 steps left of line B (right)").
+  const guides = typeof field === "string" ? [] : guideLines(field);
+  if (guides.length > 0) {
+    const g = guides.reduce((best, c) => (Math.abs(p.x - c.x) < Math.abs(p.x - best.x) - 1e-9 ? c : best));
+    const name = g.side === "center" ? "A" : `${g.label} (${g.side})`;
+    const sx = roundSteps(yardsToSteps(p.x - g.x), precision);
+    return { x: sx === 0 ? `On line ${name}` : `${fmtSteps(Math.abs(sx))} ${sx > 0 ? "right" : "left"} of line ${name}`, y };
+  }
+  const sx = roundSteps(yardsToSteps(p.x - b.x), precision);
   return {
-    x: sx === 0 ? "On left edge" : `${fmtSteps(sx)} from left edge`,
-    y: sy === 0 ? "On front edge" : `${fmtSteps(sy)} behind front edge`,
+    x: sx === 0 ? "On left edge" : `${fmtSteps(Math.abs(sx))} ${sx > 0 ? "from" : "outside"} left edge`,
+    y,
   };
 }
 

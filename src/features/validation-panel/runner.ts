@@ -61,7 +61,7 @@ export function createValidationRunner(opts: RunnerOptions = {}): ValidationRunn
     const a = s.show;
     const b = prev.show;
     if (a === b) return;
-    if (a.sets === b.sets && a.performers === b.performers && a.validation === b.validation && a.fieldType === b.fieldType) return;
+    if (a.sets === b.sets && a.performers === b.performers && a.validation === b.validation && a.field === b.field) return;
     if (timer) clearTimeout(timer);
     useValidation.setState({ computing: true });
     timer = setTimeout(() => void runNow(), debounceMs);

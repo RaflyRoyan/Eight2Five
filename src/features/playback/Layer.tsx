@@ -16,7 +16,7 @@ import { getPlaybackController } from "./controller";
 export function PlaybackLayer() {
   const active = usePlayback((s) => s.status !== "stopped");
   const performers = useEditor((s) => s.show.performers);
-  const fieldType = useEditor((s) => s.show.fieldType);
+  const fieldType = useEditor((s) => s.show.field);
   const layerRef = useRef<Konva.Layer>(null);
   const nodes = useRef(new Map<string, Konva.Group>());
 

@@ -1,5 +1,5 @@
-import { getFieldSpec } from "../field";
-import type { FieldType, Point } from "../model";
+import { getFieldSpec, type FieldRef } from "../field";
+import type { Point } from "../model";
 
 export interface VideoLayout {
   width: number;
@@ -16,7 +16,7 @@ export interface VideoLayout {
 }
 
 /** Lapangan diskalakan agar muat di bawah header, di tengah. */
-export function computeVideoLayout(width: number, height: number, fieldType: FieldType): VideoLayout {
+export function computeVideoLayout(width: number, height: number, fieldType: FieldRef): VideoLayout {
   const { width: fieldW, height: fieldH } = getFieldSpec(fieldType);
   const headerHeight = Math.round(height * 0.1);
   const margin = Math.round(height * 0.025);

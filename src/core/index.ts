@@ -5,3 +5,5 @@ export * from "./notation";
 export * from "./project";
 export * from "./ops";
 export * from "./grid";
+export * from "./guides";
+export * from "./fieldCheck";

@@ -24,7 +24,7 @@ interface Preview {
  */
 export function ShapeLayer() {
   const active = useToolStore((s) => s.active);
-  const ft = useEditor((s) => s.show.fieldType);
+  const ft = useEditor((s) => s.show.field);
   const uiTool = useUi((s) => s.tool);
   const [preview, setPreview] = useState<Preview | null>(null);
   const gestureRef = useRef<Gesture | null>(null);

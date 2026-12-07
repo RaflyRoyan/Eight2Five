@@ -1,6 +1,7 @@
 import type { PaperSize } from "../contracts";
-import { FOOTBALL, GOAL_LINE_LEFT, getFieldSpec, hashYards } from "../field";
-import type { DrillSet, FieldType, HashStandard, Performer, Point, Show } from "../model";
+import { FOOTBALL, GOAL_LINE_LEFT, fieldBounds, fieldKind, getFieldSpec, hashYards, type FieldRef } from "../field";
+import { guideLines } from "../guides";
+import type { DrillSet, HashStandard, Performer, Point, Show } from "../model";
 import { gridLines, type GridLevel } from "../grid";
 import { PAGE_MARGIN, PAPER_POINTS, type PageModel, type Primitive } from "./pageModel";
 
@@ -21,7 +22,7 @@ const HEADER_H = 40;
 const FOOTER_H = 34;
 
 /** Lapangan diskalakan agar muat area di antara header dan footer, tengah horizontal. */
-export function computeFieldLayout(paper: PaperSize, fieldType: FieldType): FieldLayout {
+export function computeFieldLayout(paper: PaperSize, fieldType: FieldRef): FieldLayout {
   const { width: pageW, height: pageH } = PAPER_POINTS[paper];
   const { width: fieldW, height: fieldH } = getFieldSpec(fieldType);
   const availW = pageW - 2 * PAGE_MARGIN;
@@ -62,7 +63,7 @@ const GRID_STYLE: Record<GridLevel, { color: string; width: number }> = {
 };
 
 /** Grid 8-to-5 di bawah garis yard/hash. Tag "grid". */
-function drawGrid(items: Primitive[], l: FieldLayout, fieldType: FieldType): void {
+function drawGrid(items: Primitive[], l: FieldLayout, fieldType: FieldRef): void {
   for (const g of gridLines(fieldType)) {
     const a = g.axis === "x" ? yardToPage(l, { x: g.at, y: 0 }) : yardToPage(l, { x: 0, y: g.at });
     const b = g.axis === "x" ? yardToPage(l, { x: g.at, y: l.fieldH }) : yardToPage(l, { x: l.fieldW, y: g.at });
@@ -70,13 +71,31 @@ function drawGrid(items: Primitive[], l: FieldLayout, fieldType: FieldType): voi
   }
 }
 
-function drawField(items: Primitive[], l: FieldLayout, fieldType: FieldType, hash: HashStandard, showGrid = false): void {
+/** Area tim (disorot) dan garis panduan A/B/C, label di atas dan bawah. Tag "team-area" / "guide". */
+function drawTeamOverlay(items: Primitive[], l: FieldLayout, field: FieldRef): void {
+  if (typeof field === "string") return;
+  const b = fieldBounds(field);
+  if (field.teamArea) {
+    const p = yardToPage(l, { x: b.x, y: b.y + b.height });
+    items.push({ kind: "rect", x: p.x, y: p.y, w: b.width * l.scale, h: b.height * l.scale, fill: "#fde68a", stroke: "#b7791f", strokeWidth: 0.8, opacity: 0.35, tag: "team-area" });
+  }
+  for (const g of guideLines(field)) {
+    const a = yardToPage(l, { x: g.x, y: b.y });
+    const z = yardToPage(l, { x: g.x, y: b.y + b.height });
+    const strong = g.side === "center";
+    items.push({ kind: "line", x1: a.x, y1: a.y, x2: z.x, y2: z.y, width: strong ? 0.9 : 0.6, color: "#b7791f", dash: strong ? undefined : [4, 3], tag: "guide" });
+    items.push({ kind: "text", x: z.x, y: z.y - 3, text: g.label, size: 9, bold: true, align: "center", color: "#8a5a10", tag: "guide-label" });
+    items.push({ kind: "text", x: a.x, y: a.y + 10, text: g.label, size: 9, bold: true, align: "center", color: "#8a5a10", tag: "guide-label" });
+  }
+}
+
+function drawField(items: Primitive[], l: FieldLayout, fieldType: FieldRef, hash: HashStandard, showGrid = false): void {
   const tl = yardToPage(l, { x: 0, y: l.fieldH });
   const w = l.fieldW * l.scale;
   const h = l.fieldH * l.scale;
   items.push({ kind: "rect", x: tl.x, y: tl.y, w, h, fill: C.grass, tag: "field" });
   if (showGrid) drawGrid(items, l, fieldType);
-  if (fieldType === "football") {
+  if (fieldKind(fieldType) === "football") {
     for (const x0 of [0, 110]) {
       const p = yardToPage(l, { x: x0, y: l.fieldH });
       items.push({ kind: "rect", x: p.x, y: p.y, w: 10 * l.scale, h, fill: C.endZone, tag: "endzone" });
@@ -104,13 +123,14 @@ function drawField(items: Primitive[], l: FieldLayout, fieldType: FieldType, has
         items.push({ kind: "line", x1: p.x, y1: p.y - 1.5, x2: p.x, y2: p.y + 1.5, width: 0.4, color: C.hash, tag: "hash" });
       }
     }
-  } else {
+  } else if (fieldKind(fieldType) === "indoor") {
     for (let x = 5; x < l.fieldW; x += 5) {
       const a = yardToPage(l, { x, y: 0 });
       const b = yardToPage(l, { x, y: l.fieldH });
       items.push({ kind: "line", x1: a.x, y1: a.y, x2: b.x, y2: b.y, width: 0.4, color: C.line, tag: "yardline" });
     }
   }
+  drawTeamOverlay(items, l, fieldType);
   items.push({ kind: "rect", x: tl.x, y: tl.y, w, h, stroke: C.border, strokeWidth: 1, tag: "boundary" });
 }
 
@@ -130,7 +150,7 @@ export interface DrillChartContext {
 export function buildDrillChartPage(ctx: DrillChartContext, setIndex: number): PageModel {
   const { show } = ctx;
   const set: DrillSet = show.sets[setIndex];
-  const l = computeFieldLayout(ctx.paper, show.fieldType);
+  const l = computeFieldLayout(ctx.paper, show.field);
   const items: Primitive[] = [];
   const first = set.startCount + 1;
   const last = set.startCount + set.durationCounts;
@@ -145,7 +165,7 @@ export function buildDrillChartPage(ctx: DrillChartContext, setIndex: number): P
     tag: "header-set",
   });
   items.push({ kind: "text", x: l.pageW - PAGE_MARGIN, y: PAGE_MARGIN + 14, text: "Drill Chart", size: 10, align: "right", color: C.muted });
-  drawField(items, l, show.fieldType, show.hashStandard, ctx.showGrid);
+  drawField(items, l, show.field, show.hashStandard, ctx.showGrid);
 
   const r = Math.min(4, Math.max(2, l.scale * 0.45));
   const prev = setIndex > 0 ? show.sets[setIndex - 1] : null;

@@ -9,3 +9,4 @@ import "./audio";
 import "./validation-panel";
 import "./export-video";
 import "./tempo-panel";
+import "./field-panel";

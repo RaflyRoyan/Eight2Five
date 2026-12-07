@@ -6,8 +6,10 @@ import {
   FRONT_HASH_Y,
   GOAL_LINE_LEFT,
   GOAL_LINE_RIGHT,
-  INDOOR,
-  type FieldType,
+  fieldBounds,
+  getFieldSpec,
+  guideLines,
+  type FieldConfig,
 } from "../core";
 import { PX_PER_YARD as P, fieldPixelSize, yardToPx } from "../render/coords";
 
@@ -61,20 +63,54 @@ function FootballField() {
   );
 }
 
-function IndoorFloor() {
-  const { w, h } = fieldPixelSize("indoor");
+/** Lantai indoor (garis 5 yd) atau lapangan kustom (polos). */
+function PlainFloor({ field }: { field: FieldConfig }) {
+  const spec = getFieldSpec(field);
+  const { w, h } = fieldPixelSize(field);
   const lines: React.ReactNode[] = [];
-  for (let x = 5; x < INDOOR.width; x += 5) lines.push(<Line key={`x${x}`} points={[x * P, 0, x * P, h]} stroke={FAINT} />);
-  for (let y = 5; y < INDOOR.height; y += 5) lines.push(<Line key={`y${y}`} points={[0, y * P, w, y * P]} stroke={FAINT} />);
+  if (field.kind === "indoor") {
+    for (let x = 5; x < spec.width; x += 5) lines.push(<Line key={`x${x}`} points={[x * P, 0, x * P, h]} stroke={FAINT} />);
+    for (let y = 5; y < spec.height; y += 5) lines.push(<Line key={`y${y}`} points={[0, y * P, w, y * P]} stroke={FAINT} />);
+  }
   return (
     <>
-      <Rect width={w} height={h} fill="#1e3a5f" listening={false} />
+      <Rect width={w} height={h} fill={field.kind === "custom" ? "#1f4a3a" : "#1e3a5f"} listening={false} />
       {lines}
       <Rect width={w} height={h} stroke={LINE} strokeWidth={3} listening={false} />
     </>
   );
 }
 
-export const FieldLayer = memo(function FieldLayer({ fieldType }: { fieldType: FieldType }) {
-  return <Layer listening={false}>{fieldType === "football" ? <FootballField /> : <IndoorFloor />}</Layer>;
+const AREA = "#fbbf24";
+
+/** Area tim (disorot) dan garis panduan A/B/C (label di atas dan bawah). Digambar di atas lapangan dasar. */
+function TeamOverlay({ field }: { field: FieldConfig }) {
+  const items: React.ReactNode[] = [];
+  const b = fieldBounds(field);
+  const tl = yardToPx({ x: b.x, y: b.y + b.height }, field);
+  const wpx = b.width * P;
+  const hpx = b.height * P;
+  if (field.teamArea) {
+    items.push(<Rect key="area" x={tl.x} y={tl.y} width={wpx} height={hpx} fill="rgba(255,255,255,0.07)" stroke={AREA} strokeWidth={2} dash={[10, 6]} listening={false} />);
+  }
+  for (const g of guideLines(field)) {
+    const a = yardToPx({ x: g.x, y: b.y }, field);
+    const z = yardToPx({ x: g.x, y: b.y + b.height }, field);
+    const strong = g.side === "center";
+    items.push(
+      <Line key={`g${g.side}${g.label}`} points={[a.x, a.y, z.x, z.y]} stroke={AREA} opacity={strong ? 0.8 : 0.5} strokeWidth={strong ? 2 : 1.25} dash={strong ? undefined : [8, 6]} listening={false} />,
+      <Text key={`gt${g.side}${g.label}`} text={g.label} x={z.x - 15} y={z.y + 3} width={30} align="center" fontSize={16} fontStyle="bold" fill={AREA} listening={false} />,
+      <Text key={`gb${g.side}${g.label}`} text={g.label} x={a.x - 15} y={a.y - 19} width={30} align="center" fontSize={16} fontStyle="bold" fill={AREA} listening={false} />,
+    );
+  }
+  return <>{items}</>;
+}
+
+export const FieldLayer = memo(function FieldLayer({ field }: { field: FieldConfig }) {
+  return (
+    <Layer listening={false}>
+      {field.kind === "football" ? <FootballField /> : <PlainFloor field={field} />}
+      <TeamOverlay field={field} />
+    </Layer>
+  );
 });

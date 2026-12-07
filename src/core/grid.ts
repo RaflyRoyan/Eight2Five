@@ -1,5 +1,4 @@
-import { getFieldSpec, YARDS_PER_STEP } from "./field";
-import type { FieldType } from "./model";
+import { getFieldSpec, YARDS_PER_STEP, type FieldRef } from "./field";
 
 /** Tingkat garis grid: tiap 1 step (minor), 4 step (medium), 8 step = 5 yard (major). */
 export type GridLevel = "minor" | "medium" | "major";
@@ -23,7 +22,7 @@ const levelOf = (i: number): GridLevel =>
  * Goal line kiri football (x=10) = 16 step, jadi garis major pada x selalu jatuh di garis yard.
  * Tepi lapangan (i=0 dan sisi jauh) tidak disertakan: sudah digambar sebagai batas.
  */
-export function gridLines(fieldType: FieldType): GridLine[] {
+export function gridLines(fieldType: FieldRef): GridLine[] {
   const { width, height } = getFieldSpec(fieldType);
   const lines: GridLine[] = [];
   for (let i = 1; i * YARDS_PER_STEP < width - 1e-9; i++) lines.push({ axis: "x", at: i * YARDS_PER_STEP, level: levelOf(i) });

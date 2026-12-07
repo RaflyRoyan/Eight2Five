@@ -1,5 +1,5 @@
 import { Layer, Shape } from "react-konva";
-import { YARDS_PER_STEP, getFieldSpec, type FieldType } from "../core";
+import { YARDS_PER_STEP, getFieldSpec, type FieldRef } from "../core";
 import { gridLines, visibleGridLevels, type GridLevel } from "../core/grid";
 import { PX_PER_YARD as P, fieldPixelSize } from "../render/coords";
 
@@ -14,7 +14,7 @@ const LEVELS: GridLevel[] = ["minor", "medium", "major"];
  * Grid 8-to-5 (alat bantu): garis tiap 1 / 4 / 8 step. Lebar garis tetap 1 px layar (strokeScaleEnabled=false);
  * tingkat yang terlalu rapat untuk zoom saat ini disembunyikan. Tidak menangkap event.
  */
-export function GridLayer({ fieldType, scale }: { fieldType: FieldType; scale: number }) {
+export function GridLayer({ fieldType, scale }: { fieldType: FieldRef; scale: number }) {
   const { w, h } = fieldPixelSize(fieldType);
   const lines = gridLines(fieldType);
   const fieldH = getFieldSpec(fieldType).height;

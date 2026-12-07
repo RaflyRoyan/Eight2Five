@@ -65,7 +65,7 @@ describe("renderer frame (context palsu)", () => {
 
   it("performer di posisi piksel yang benar (awal, tengah transisi, akhir)", () => {
     const { r, main, show } = build({ showLabels: false, showCounts: true, showSetName: true });
-    const layout = computeVideoLayout(1280, 720, show.fieldType);
+    const layout = computeVideoLayout(1280, 720, show.field);
     const plan = createFramePlan(show);
     const arcsFor = (frame: number) => {
       main.calls.length = 0;

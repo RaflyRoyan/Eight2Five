@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { presetField } from "../../field";
 import type { DrillSet, Show } from "../../model";
 import { linearPath, type PathStrategy } from "../pathStrategy";
 import { createPositionAt, positionAt, showEndCount } from "../positionAt";
@@ -8,7 +9,7 @@ const set = (id: string, startCount: number, durationCounts: number, positions: 
 });
 const mk = (sets: DrillSet[]): Show =>
   ({
-    name: "t", tempo: 120, timeSignature: { beats: 4, unit: 4 }, tempoMap: [], rehearsalMarks: [], fieldType: "football",
+    name: "t", tempo: 120, timeSignature: { beats: 4, unit: 4 }, tempoMap: [], rehearsalMarks: [], field: presetField("football"), props: [],
     hashStandard: "college", performers: [], sets, audio: null,
     validation: { minDistanceYards: 1, minStepsToFive: 6, checkBounds: true },
   }) as Show;

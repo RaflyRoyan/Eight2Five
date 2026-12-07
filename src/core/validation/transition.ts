@@ -1,6 +1,6 @@
 import { linearPath } from "../playback/pathStrategy";
-import { getFieldSpec } from "../field";
-import type { DrillSet, FieldType, Point, ValidationSettings } from "../model";
+import { fieldBounds, type FieldRef } from "../field";
+import type { DrillSet, Point, ValidationSettings } from "../model";
 import type { ValidationKind } from "../contracts";
 
 /** Toleransi numerik (yard). Menjaga batas tepat (mis. N=6, jarak 1,0) tetap aman. */
@@ -28,7 +28,7 @@ export interface TransitionInput {
   fromIndex: number;
   /** Periksa count awal (k=0)? False bila count itu sudah diperiksa sebagai akhir transisi sebelumnya. */
   includeStart: boolean;
-  fieldType: FieldType;
+  field: FieldRef;
   settings: ValidationSettings;
 }
 
@@ -50,7 +50,7 @@ const sortedPair = (a: string, b: string): [string, string] => (a < b ? [a, b] :
  * bukan-angka, dilewati. Transisi dengan durasi <= 0 / bukan angka tidak menghasilkan isu (kecuali show satu set).
  */
 export function computeTransition(input: TransitionInput): RawIssue[] {
-  const { from, to, fromIndex, fieldType, settings } = input;
+  const { from, to, fromIndex, field: fieldRef, settings } = input;
   const single = to === null;
   const dest = to ?? from;
   const D = single ? 0 : from.durationCounts;
@@ -94,7 +94,7 @@ export function computeTransition(input: TransitionInput): RawIssue[] {
   }
 
   const offsets = single ? [0] : sampleOffsets(D, input.includeStart);
-  const field = getFieldSpec(fieldType);
+  const field = fieldBounds(fieldRef);
   const px = new Float64Array(n);
   const py = new Float64Array(n);
 
@@ -120,7 +120,7 @@ export function computeTransition(input: TransitionInput): RawIssue[] {
     if (settings.checkBounds) {
       for (let i = 0; i < n; i++) {
         if (oobDone.has(i)) continue;
-        if (px[i] < -EPS || px[i] > field.width + EPS || py[i] < -EPS || py[i] > field.height + EPS) {
+        if (px[i] < field.x - EPS || px[i] > field.x + field.width + EPS || py[i] < field.y - EPS || py[i] > field.y + field.height + EPS) {
           oob.set(i, { start: count, at: { x: px[i], y: py[i] } });
           oobDone.add(i);
         }

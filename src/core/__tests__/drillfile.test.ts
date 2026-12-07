@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { CURRENT_VERSION, type Show } from "../model";
 import { addPerformer, addSet, movePerformers } from "../ops";
+import { presetField } from "../field";
 import { createEmptyShow, parseShow, serializeShow } from "../project";
 
 function richShow(): Show {
   let s = createEmptyShow("Show Ünïcode 日本語 \"quote\"");
-  s = { ...s, tempo: 137.5, timeSignature: { beats: 6, unit: 8 }, fieldType: "indoor" };
+  s = { ...s, tempo: 137.5, timeSignature: { beats: 6, unit: 8 }, field: presetField("indoor") };
   s = addPerformer(s, "set-1", { x: 60.3125, y: 26.666666666666668 }, "p1");
   s = addPerformer(s, "set-1", { x: 0, y: 0 }, "p2");
   s = { ...s, performers: s.performers.map((p, i) => (i === 0 ? { ...p, instrument: "Trumpet" } : p)) };
@@ -48,7 +49,10 @@ describe(".drill file tidak valid", () => {
     ["version pecahan", () => JSON.stringify({ ...valid, version: 1.5 }), /tidak didukung/],
     ["version dari masa depan", () => JSON.stringify({ ...valid, version: CURRENT_VERSION + 1 }), /lebih baru/],
     ["tanpa show", () => JSON.stringify({ version: 1 }), /show/],
-    ["fieldType salah", () => JSON.stringify({ ...valid, show: { ...valid.show, fieldType: "pool" } }), /fieldType/],
+    ["field.kind salah", () => JSON.stringify({ ...valid, show: { ...valid.show, field: { ...valid.show.field, kind: "pool" } } }), /field.kind/],
+    ["ukuran field nol", () => JSON.stringify({ ...valid, show: { ...valid.show, field: { ...valid.show.field, width: 0 } } }), /ukuran field/],
+    ["guides tidak utuh", () => JSON.stringify({ ...valid, show: { ...valid.show, field: { ...valid.show.field, guides: { count: 2 } } } }), /guides/],
+    ["props bukan array", () => JSON.stringify({ ...valid, show: { ...valid.show, props: 1 } }), /props/],
     ["sets kosong", () => JSON.stringify({ ...valid, show: { ...valid.show, sets: [] } }), /sets/],
     ["performer tanpa id", () => { const f = clone(); delete f.show.performers[0].id; return JSON.stringify(f); }, /performer/],
     ["posisi bukan angka", () => { const f = clone(); f.show.sets[0].positions.p1.x = "10"; return JSON.stringify(f); }, /posisi/],

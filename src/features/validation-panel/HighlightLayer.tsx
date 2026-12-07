@@ -6,7 +6,7 @@ import { useValidation } from "../../store/slots/validation";
 /** Sorotan isu terpilih di kanvas. Statis (hanya berubah saat pilihan berubah), jadi tidak melanggar D11. */
 export function HighlightLayer() {
   const issue = useValidation((s) => (s.highlighted ? s.issues.find((i) => i.id === s.highlighted) ?? null : null));
-  const fieldType = useEditor((s) => s.show.fieldType);
+  const fieldType = useEditor((s) => s.show.field);
   const minDist = useEditor((s) => s.show.validation.minDistanceYards);
   if (!issue || issue.at.length === 0) return <Layer listening={false} />;
   const pts = issue.at.map((p) => yardToPx(p, fieldType));

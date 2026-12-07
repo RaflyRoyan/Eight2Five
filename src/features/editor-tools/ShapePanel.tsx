@@ -51,7 +51,7 @@ export function ShapePanel() {
   const t = useToolStore();
   const selCount = useEditor((s) => s.selection.length);
   const hashStandard = useEditor((s) => s.show.hashStandard);
-  const fieldType = useEditor((s) => s.show.fieldType);
+  const fieldType = useEditor((s) => s.show.field);
   const showShapeSettings = t.active !== null && t.active !== "place";
   const off = selCount === 0;
 

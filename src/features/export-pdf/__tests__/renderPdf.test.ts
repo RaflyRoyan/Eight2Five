@@ -1,4 +1,5 @@
 /// <reference types="node" />
+import { presetField } from "../../../core/field";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -19,7 +20,7 @@ function demoShow(nPerf: number, nSets: number): Show {
     positions: Object.fromEntries(performers.map((p, i) => [p.id, { x: 15 + ((i * 2 + s * 5) % 90), y: 8 + ((i * 3 + s * 2) % 38) }])),
   }));
   return {
-    name: "Demo Show – Ünïcode ✓", tempo: 120, timeSignature: { beats: 4, unit: 4 }, tempoMap: [], rehearsalMarks: [], fieldType: "football",
+    name: "Demo Show – Ünïcode ✓", tempo: 120, timeSignature: { beats: 4, unit: 4 }, tempoMap: [], rehearsalMarks: [], field: presetField("football"), props: [],
     hashStandard: "college", performers, sets, audio: null, validation: DEFAULT_VALIDATION,
   };
 }

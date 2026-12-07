@@ -1,4 +1,5 @@
 import type { ValidationIssue, Validator } from "../contracts";
+import { fieldKey } from "../field";
 import type { Positions, Show, ValidationSettings } from "../model";
 import { sortedSets } from "../playback/positionAt";
 import { displayCount } from "../tempo/tempoMap";
@@ -22,7 +23,7 @@ function positionsKey(p: Positions): string {
 export function transitionKey(t: TransitionInput): string {
   const s = t.settings;
   return [
-    t.from.id, t.fromIndex, t.to?.id ?? "-", t.from.startCount, t.from.durationCounts, t.includeStart ? 1 : 0, t.fieldType,
+    t.from.id, t.fromIndex, t.to?.id ?? "-", t.from.startCount, t.from.durationCounts, t.includeStart ? 1 : 0, fieldKey(t.field),
     s.minDistanceYards, s.minStepsToFive, s.checkBounds ? 1 : 0,
     positionsKey(t.from.positions), t.to ? positionsKey(t.to.positions) : "-",
   ].join("|");
@@ -107,14 +108,14 @@ export class ValidationSession {
     const n = sets.length;
     const transitions: TransitionInput[] = [];
     if (n === 1) {
-      transitions.push({ from: sets[0], to: null, fromIndex: 0, includeStart: true, fieldType: show.fieldType, settings });
+      transitions.push({ from: sets[0], to: null, fromIndex: 0, includeStart: true, field: show.field, settings });
     } else {
       let prevValid = false;
       for (let i = 0; i < n - 1; i++) {
         const d = sets[i].durationCounts;
         const valid = Number.isFinite(d) && d > 0;
         transitions.push({
-          from: sets[i], to: sets[i + 1], fromIndex: i, includeStart: !prevValid, fieldType: show.fieldType, settings,
+          from: sets[i], to: sets[i + 1], fromIndex: i, includeStart: !prevValid, field: show.field, settings,
         });
         prevValid = valid;
       }

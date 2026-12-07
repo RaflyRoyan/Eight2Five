@@ -15,6 +15,8 @@ import {
   type VideoLayout,
 } from "../../core/video";
 import { gridLines, type GridLevel } from "../../core/grid";
+import { fieldBounds } from "../../core/field";
+import { guideLines } from "../../core/guides";
 import type { FrameRenderer } from "./ports";
 
 /** Subset CanvasRenderingContext2D yang dipakai renderer. */
@@ -53,6 +55,8 @@ const C = {
   hash: "rgba(255,255,255,0.7)",
   number: "rgba(255,255,255,0.5)",
   boundary: "#ffffff",
+  area: "rgba(251,191,36,0.9)",
+  areaSoft: "rgba(251,191,36,0.5)",
   text: "#f2f2f2",
   muted: "#b8c0c8",
   label: "#ffffff",
@@ -67,7 +71,7 @@ const GRID_STYLE: Record<GridLevel, { color: string; width: number }> = {
 const FONT = "system-ui, Segoe UI, Arial, sans-serif";
 
 /** Lapangan (statis) digambar sekali ke canvas latar, lalu di-drawImage tiap frame. */
-export function drawField(ctx: Ctx2D, l: VideoLayout, show: Pick<Show, "fieldType" | "hashStandard">, showGrid = false): void {
+export function drawField(ctx: Ctx2D, l: VideoLayout, show: Pick<Show, "field" | "hashStandard">, showGrid = false): void {
   ctx.fillStyle = C.bg;
   ctx.fillRect(0, 0, l.width, l.height);
   const tl = yardToPixel(l, { x: 0, y: l.fieldH });
@@ -84,13 +88,13 @@ export function drawField(ctx: Ctx2D, l: VideoLayout, show: Pick<Show, "fieldTyp
     ctx.stroke();
   };
   const drawGrid = () => {
-    for (const g of gridLines(show.fieldType)) {
+    for (const g of gridLines(show.field)) {
       const a = g.axis === "x" ? yardToPixel(l, { x: g.at, y: 0 }) : yardToPixel(l, { x: 0, y: g.at });
       const b = g.axis === "x" ? yardToPixel(l, { x: g.at, y: l.fieldH }) : yardToPixel(l, { x: l.fieldW, y: g.at });
       line(a.x, a.y, b.x, b.y, GRID_STYLE[g.level].width, GRID_STYLE[g.level].color);
     }
   };
-  if (show.fieldType === "football") {
+  if (show.field.kind === "football") {
     ctx.fillStyle = C.endZone;
     for (const x0 of [0, 110]) {
       const p = yardToPixel(l, { x: x0, y: l.fieldH });
@@ -126,10 +130,39 @@ export function drawField(ctx: Ctx2D, l: VideoLayout, show: Pick<Show, "fieldTyp
     }
   } else {
     if (showGrid) drawGrid();
-    for (let x = 5; x < l.fieldW; x += 5) {
-      const a = yardToPixel(l, { x, y: 0 });
-      const b = yardToPixel(l, { x, y: l.fieldH });
-      line(a.x, a.y, b.x, b.y, 1, C.line);
+    if (show.field.kind === "indoor") {
+      for (let x = 5; x < l.fieldW; x += 5) {
+        const a = yardToPixel(l, { x, y: 0 });
+        const b = yardToPixel(l, { x, y: l.fieldH });
+        line(a.x, a.y, b.x, b.y, 1, C.line);
+      }
+    }
+  }
+  // Area tim (disorot) dan garis panduan A/B/C.
+  const area = fieldBounds(show.field);
+  if (show.field.teamArea) {
+    const p = yardToPixel(l, { x: area.x, y: area.y + area.height });
+    ctx.fillStyle = "rgba(255,255,255,0.07)";
+    ctx.fillRect(p.x, p.y, area.width * l.scale, area.height * l.scale);
+    const q = yardToPixel(l, { x: area.x + area.width, y: area.y });
+    line(p.x, p.y, q.x, p.y, 2, C.area);
+    line(p.x, q.y, q.x, q.y, 2, C.area);
+    line(p.x, p.y, p.x, q.y, 2, C.area);
+    line(q.x, p.y, q.x, q.y, 2, C.area);
+  }
+  const gl = guideLines(show.field);
+  if (gl.length > 0) {
+    const gFont = Math.max(10, Math.round(l.scale * 1.6));
+    ctx.font = `bold ${gFont}px ${FONT}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (const g of gl) {
+      const a = yardToPixel(l, { x: g.x, y: area.y });
+      const z = yardToPixel(l, { x: g.x, y: area.y + area.height });
+      line(a.x, a.y, z.x, z.y, g.side === "center" ? 2 : 1, g.side === "center" ? C.area : C.areaSoft);
+      ctx.fillStyle = C.area;
+      ctx.fillText(g.label, z.x, z.y - gFont);
+      ctx.fillText(g.label, a.x, a.y + gFont);
     }
   }
   ctx.strokeStyle = C.boundary;
@@ -148,7 +181,7 @@ export interface RendererInit {
 
 export function createFrameRenderer(init: RendererInit): FrameRenderer {
   const { show, plan, options, width, height } = init;
-  const layout = computeVideoLayout(width, height, show.fieldType);
+  const layout = computeVideoLayout(width, height, show.field);
   const tempo = createTempoMap(show);
   const main = init.createCanvas(width, height);
   const bg = init.createCanvas(width, height);

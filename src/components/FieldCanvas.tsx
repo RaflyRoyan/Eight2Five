@@ -40,7 +40,7 @@ export function FieldCanvas() {
   const fitRequest = useUi((s) => s.fitRequest);
   const zoomRequest = useUi((s) => s.zoomRequest);
 
-  const ft = show.fieldType;
+  const ft = show.field;
   const idx = show.sets.findIndex((s) => s.id === current.id);
   const prev = idx > 0 ? show.sets[idx - 1] : null;
 
@@ -218,7 +218,7 @@ export function FieldCanvas() {
         onMouseLeave={onMouseUp}
         style={{ cursor: tool === "add" ? "crosshair" : spaceRef.current ? "grab" : "default" }}
       >
-        <FieldLayer fieldType={ft} />
+        <FieldLayer field={ft} />
         {grid && <GridLayer fieldType={ft} scale={view.scale} />}
         <Layer listening={false} opacity={0.3}>
           {ghosts.map((p) => {

@@ -1,4 +1,5 @@
-import type { FieldType, Point, Positions } from "../model";
+import { fieldKind, type FieldRef } from "../field";
+import type { Point, Positions } from "../model";
 import type { SnapOptions } from "../contracts";
 import { GOAL_LINE_LEFT, YARDS_PER_STEP, hashYards } from "../field";
 
@@ -14,13 +15,13 @@ const snapTo = (v: number, step: number, origin = 0): number => origin + Math.ro
  * Snap satu titik. Urutan: grid step (8-to-5, 0.625 yd) dulu; lalu garis yard (x = 10 + 5k) dan hash
  * menimpa jika berada dalam `threshold`. Garis yard dan hash hanya untuk lapangan football.
  */
-export function snapPoint(p: Point, opts: SnapOptions, fieldType: FieldType = "football", threshold = SNAP_THRESHOLD_YARDS): Point {
+export function snapPoint(p: Point, opts: SnapOptions, fieldType: FieldRef = "football", threshold = SNAP_THRESHOLD_YARDS): Point {
   let { x, y } = p;
   if (opts.stepGrid) {
     x = snapTo(x, YARDS_PER_STEP);
     y = snapTo(y, YARDS_PER_STEP);
   }
-  if (fieldType === "football") {
+  if (fieldKind(fieldType) === "football") {
     if (opts.yardLines) {
       const line = snapTo(p.x, YARD_LINE_SPACING, GOAL_LINE_LEFT);
       if (Math.abs(line - p.x) <= threshold) x = line;
@@ -35,7 +36,7 @@ export function snapPoint(p: Point, opts: SnapOptions, fieldType: FieldType = "f
 }
 
 /** Snap titik-titik milik `ids` saja; sisanya tidak berubah. Tidak memutasi masukan. */
-export function snapPositions(positions: Positions, ids: string[], opts: SnapOptions, fieldType: FieldType = "football", threshold = SNAP_THRESHOLD_YARDS): Positions {
+export function snapPositions(positions: Positions, ids: string[], opts: SnapOptions, fieldType: FieldRef = "football", threshold = SNAP_THRESHOLD_YARDS): Positions {
   const out: Positions = {};
   for (const [id, p] of Object.entries(positions)) out[id] = { x: p.x, y: p.y };
   for (const id of ids) if (out[id]) out[id] = snapPoint(out[id], opts, fieldType, threshold);

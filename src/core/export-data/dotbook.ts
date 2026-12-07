@@ -60,7 +60,7 @@ export function buildDotBook(show: Show, options: ExportOptions): DotBookRow[] {
         startCount: set.startCount + 1,
         durationCounts: set.durationCounts,
         coordinates: { x: pos.x, y: pos.y },
-        notation: toNotation(pos, show.fieldType, { hash: show.hashStandard, stepPrecision: options.stepPrecision }),
+        notation: toNotation(pos, show.field, { hash: show.hashStandard, stepPrecision: options.stepPrecision }),
         stepsToFive: prev && prevSet ? computeStepsToFive(prev, pos, prevSet.durationCounts) : null,
         direction: prev ? computeDirection(prev, pos) : null,
       });

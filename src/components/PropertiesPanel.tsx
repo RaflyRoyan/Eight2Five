@@ -48,9 +48,7 @@ export function PropertiesPanel() {
             </select>
           </label>
         </div>
-        <div className="text-xs text-gray-400">
-          {show.fieldType} · {show.performers.length} performer
-        </div>
+        <div className="text-xs text-gray-400">{show.performers.length} performer</div>
       </section>
 
       <section className="space-y-2">
@@ -85,7 +83,7 @@ export function PropertiesPanel() {
               <div className="mt-1 text-gray-400">
                 x {pos.x.toFixed(2)} yd, y {pos.y.toFixed(2)} yd
               </div>
-              <div className="mt-1 text-gray-300">{formatNotation(toNotation(pos, show.fieldType))}</div>
+              <div className="mt-1 text-gray-300">{formatNotation(toNotation(pos, show.field))}</div>
             </div>
           );
         })}

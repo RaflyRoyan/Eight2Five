@@ -1,4 +1,5 @@
-import { CURRENT_VERSION, DEFAULT_VALIDATION, type DrillFile, type Show } from "./model";
+import { presetField } from "./field";
+import { CURRENT_VERSION, DEFAULT_VALIDATION, type DrillFile, type FieldConfig, type Show } from "./model";
 
 /** Versi terlama yang masih bisa dimigrasi. */
 export const MIN_SUPPORTED_VERSION = 1;
@@ -12,9 +13,10 @@ export function createEmptyShow(name = "Untitled Show"): Show {
     timeSignature: { beats: 4, unit: 4 },
     tempoMap: [],
     rehearsalMarks: [],
-    fieldType: "football",
+    field: presetField("football"),
     hashStandard: "college",
     performers: [],
+    props: [],
     sets: [{ id: "set-1", name: "Set 1", startCount: 0, durationCounts: 8, positions: {} }],
     audio: null,
     validation: { ...DEFAULT_VALIDATION },
@@ -39,10 +41,24 @@ function v1ToV2(show: unknown): unknown {
   };
 }
 
-/** Migrasi bertahap: tiap versi lama → versi berikutnya. Saat ada v3, tambah langkah di sini. */
+/** v2 → v3: fieldType → field (FieldConfig), tambah props dan propPlacements per set. */
+function v2ToV3(show: unknown): unknown {
+  if (!isObject(show)) return show;
+  const { fieldType, ...rest } = show;
+  if (fieldType !== "football" && fieldType !== "indoor") throw new Error("Format file tidak valid: fieldType");
+  return {
+    ...rest,
+    field: presetField(fieldType),
+    props: [],
+    sets: Array.isArray(rest.sets) ? rest.sets.map((s) => (isObject(s) ? { ...s, propPlacements: {} } : s)) : rest.sets,
+  };
+}
+
+/** Migrasi bertahap: tiap versi lama → versi berikutnya. */
 function migrate(file: { version: number; show: unknown }): { version: number; show: unknown } {
   let f = file;
   if (f.version === 1) f = { version: 2, show: v1ToV2(f.show) };
+  if (f.version === 2) f = { version: 3, show: v2ToV3(f.show) };
   return f;
 }
 
@@ -50,12 +66,29 @@ function isObject(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
+/** Ukuran lapangan wajib masuk akal (positif, terbatas); area tim dan garis opsional tapi harus utuh. */
+function assertField(f: unknown): asserts f is FieldConfig {
+  if (!isObject(f)) throw new Error("Format file tidak valid: field");
+  if (f.kind !== "football" && f.kind !== "indoor" && f.kind !== "custom") throw new Error("Format file tidak valid: field.kind");
+  const ok = (v: unknown) => typeof v === "number" && Number.isFinite(v) && v > 0;
+  if (!ok(f.width) || !ok(f.height)) throw new Error("Format file tidak valid: ukuran field");
+  if (f.unit !== "yard" && f.unit !== "meter") throw new Error("Format file tidak valid: field.unit");
+  if (f.teamArea !== null) {
+    const a = f.teamArea;
+    if (!isObject(a) || !Number.isFinite(a.x) || !Number.isFinite(a.y) || !ok(a.width) || !ok(a.height)) throw new Error("Format file tidak valid: field.teamArea");
+  }
+  if (f.guides !== null) {
+    const g = f.guides;
+    if (!isObject(g) || !Number.isInteger(g.count) || (g.count as number) < 0 || !ok(g.spacing)) throw new Error("Format file tidak valid: field.guides");
+  }
+}
+
 function assertShow(s: unknown): asserts s is Show {
   if (!isObject(s)) throw new Error("Format file tidak valid: 'show' hilang");
   if (typeof s.name !== "string") throw new Error("Format file tidak valid: name");
   if (typeof s.tempo !== "number") throw new Error("Format file tidak valid: tempo");
   if (!isObject(s.timeSignature)) throw new Error("Format file tidak valid: timeSignature");
-  if (s.fieldType !== "football" && s.fieldType !== "indoor") throw new Error("Format file tidak valid: fieldType");
+  assertField(s.field);
   if (s.hashStandard !== "college" && s.hashStandard !== "highschool" && s.hashStandard !== "nfl") {
     throw new Error("Format file tidak valid: hashStandard");
   }
@@ -74,6 +107,7 @@ function assertShow(s: unknown): asserts s is Show {
     throw new Error("Format file tidak valid: validation");
   }
   if (!Array.isArray(s.performers)) throw new Error("Format file tidak valid: performers");
+  if (!Array.isArray(s.props)) throw new Error("Format file tidak valid: props");
   if (!Array.isArray(s.sets) || s.sets.length === 0) throw new Error("Format file tidak valid: sets");
   for (const p of s.performers) {
     if (!isObject(p) || typeof p.id !== "string" || typeof p.label !== "string" || typeof p.color !== "string") {
