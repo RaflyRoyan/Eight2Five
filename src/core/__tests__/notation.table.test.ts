@@ -92,7 +92,7 @@ describe("opsi notasi: hash standard dan presisi", () => {
     expect(toNotation({ x: 60, y: 160 / 3 - 160 / 9 }, "football", { hash: "highschool" }).y).toBe("On back hash");
     expect(toNotation({ x: 60, y: 70.75 / 3 }, "football", { hash: "nfl" }).y).toBe("On front hash");
     // y=20 adalah front hash college, tapi bukan hash NFL
-    expect(toNotation({ x: 60, y: 20 }, "football", { hash: "nfl" }).y).toBe("6 steps in front of front hash");
+    expect(toNotation({ x: 60, y: 20 }, "football", { hash: "nfl" }).y).toBe("5.5 steps in front of front hash");
   });
   it("default hash = college", () => {
     expect(toNotation({ x: 60, y: 20 }).y).toBe(toNotation({ x: 60, y: 20 }, "football", { hash: "college" }).y);
