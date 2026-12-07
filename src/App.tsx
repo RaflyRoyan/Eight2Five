@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { FieldCanvas } from "./components/FieldCanvas";
 import { PropertiesPanel } from "./components/PropertiesPanel";
 import { SetTimeline } from "./components/SetTimeline";
@@ -7,6 +7,9 @@ import { registerCloseGuard, setWindowTitle } from "./platform/files";
 import { newDocument, openDocument, saveDocument, setErrorReporter } from "./store/actions";
 import { selectIsDirty, useEditor } from "./store/editor";
 import { useUi } from "./store/ui";
+
+// Hanya ada di dev; di build produksi cabang ini dibuang oleh Vite (import.meta.env.DEV = false).
+const PerfPanel = import.meta.env.DEV ? lazy(() => import("./dev/PerfPanel")) : null;
 
 const isTyping = (t: EventTarget | null) =>
   t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement;
@@ -86,6 +89,11 @@ export default function App() {
         <PropertiesPanel />
       </div>
       <SetTimeline />
+      {PerfPanel && (
+        <Suspense fallback={null}>
+          <PerfPanel />
+        </Suspense>
+      )}
     </div>
   );
 }
