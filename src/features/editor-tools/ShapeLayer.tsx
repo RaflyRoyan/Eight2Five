@@ -1,0 +1,156 @@
+import Konva from "konva";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Circle, Layer, Line, Rect } from "react-konva";
+import type { Point } from "../../core/model";
+import { placeFormation, shapeFromGesture, snapPoint, type Gesture } from "../../core/shapes";
+import { PERFORMER_RADIUS } from "../../components/PerformerNode";
+import { fieldPixelSize, pxToYard, yardToPx } from "../../render/coords";
+import { useEditor } from "../../store/editor";
+import { isEditingLocked } from "../../store/slots/playback";
+import { useUi } from "../../store/ui";
+import { activeSelection, applyToSelection } from "./apply";
+import { snapOptions, useToolStore } from "./toolStore";
+
+const MIN_FREEHAND_STEP_YD = 0.3;
+
+interface Preview {
+  dots: Point[]; // px
+  guide: number[]; // px, flat
+}
+
+/**
+ * Layer Konva alat bentuk. Rect transparan penangkap event hanya dirender saat alat aktif, jadi seleksi/drag
+ * normal tidak terganggu. Pan (klik kanan/tengah/Space) tetap ditangani Stage karena kita hanya memproses tombol kiri.
+ */
+export function ShapeLayer() {
+  const active = useToolStore((s) => s.active);
+  const ft = useEditor((s) => s.show.fieldType);
+  const uiTool = useUi((s) => s.tool);
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const gestureRef = useRef<Gesture | null>(null);
+  const spaceRef = useRef(false);
+
+  const cancel = useCallback(() => {
+    gestureRef.current = null;
+    setPreview(null);
+  }, []);
+
+  // "+ Performer" aktif → lepas alat bentuk agar tidak saling tindih.
+  useEffect(() => {
+    if (uiTool === "add" && useToolStore.getState().active) useToolStore.getState().setActive(null);
+  }, [uiTool]);
+
+  // Ganti/matikan alat di tengah gestur → batalkan.
+  useEffect(() => cancel, [active, cancel]);
+
+  useEffect(() => {
+    if (!active) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.code === "Space") spaceRef.current = e.type === "keydown";
+      if (e.type === "keydown" && e.key === "Escape") {
+        if (gestureRef.current) cancel();
+        else useToolStore.getState().setActive(null);
+      }
+    };
+    window.addEventListener("keydown", key);
+    window.addEventListener("keyup", key);
+    return () => {
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("keyup", key);
+    };
+  }, [active, cancel]);
+
+  const toYard = (stage: Konva.Stage, snap: boolean): Point | null => {
+    const w = stage.getRelativePointerPosition();
+    if (!w) return null;
+    const p = pxToYard(w, ft);
+    if (!snap) return p;
+    const st = useToolStore.getState();
+    return snapPoint(p, snapOptions(st.snap, useEditor.getState().show.hashStandard), ft);
+  };
+
+  const refreshPreview = (g: Gesture, tool: Exclude<typeof active, null | "place">) => {
+    const { ids, positions } = activeSelection();
+    const after = shapeFromGesture(tool, positions, ids, g, useToolStore.getState().settings);
+    const guidePts = tool === "freehand" && g.path ? g.path : [g.start, g.end];
+    setPreview({
+      dots: ids.map((id) => yardToPx(after[id], ft)),
+      guide: guidePts.flatMap((p) => {
+        const q = yardToPx(p, ft);
+        return [q.x, q.y];
+      }),
+    });
+  };
+
+  const finish = useCallback(() => {
+    const g = gestureRef.current;
+    const tool = useToolStore.getState().active;
+    gestureRef.current = null;
+    setPreview(null);
+    if (!g || !tool || tool === "place") return;
+    const settings = useToolStore.getState().settings;
+    applyToSelection((positions, ids) => shapeFromGesture(tool, positions, ids, g, settings));
+  }, []);
+
+  // mouseup di luar kanvas tetap menyelesaikan gestur.
+  useEffect(() => {
+    if (!active) return;
+    window.addEventListener("mouseup", finish);
+    return () => window.removeEventListener("mouseup", finish);
+  }, [active, finish]);
+
+  if (!active) return null;
+
+  const onDown = (e: Konva.KonvaEventObject<MouseEvent>) => {
+    if (e.evt.button !== 0 || spaceRef.current || isEditingLocked()) return;
+    const stage = e.target.getStage()!;
+    const st = useToolStore.getState();
+    const p = toYard(stage, active !== "place");
+    if (!p) return;
+    if (active === "place") {
+      const f = st.pendingFormation;
+      const { ids, positions } = activeSelection();
+      if (!f) return;
+      if (ids.length === 0) {
+        st.setNotice("Pilih performer dulu, lalu klik titik tujuan formasi.");
+        return;
+      }
+      const at = snapPoint(p, snapOptions(st.snap, useEditor.getState().show.hashStandard), ft);
+      const res = placeFormation(positions, ids, f, at);
+      applyToSelection(() => res.positions);
+      st.setNotice(res.mismatch ? `Jumlah tidak sama: formasi ${f.offsets.length} titik, terpilih ${ids.length} performer. Diletakkan ${res.placed}.` : null);
+      return;
+    }
+    e.cancelBubble = true;
+    gestureRef.current = { start: p, end: p, path: [p] };
+  };
+
+  const onMove = (e: Konva.KonvaEventObject<MouseEvent>) => {
+    const g = gestureRef.current;
+    if (!g || active === "place") return;
+    const p = toYard(e.target.getStage()!, true);
+    if (!p) return;
+    g.end = p;
+    if (active === "freehand") {
+      const last = g.path![g.path!.length - 1];
+      if (Math.hypot(p.x - last.x, p.y - last.y) >= MIN_FREEHAND_STEP_YD) g.path!.push(p);
+    }
+    refreshPreview(g, active);
+  };
+
+  const f = fieldPixelSize(ft);
+  const M = 2000; // margin world px agar drag di luar lapangan tetap tertangkap
+  return (
+    <Layer>
+      <Rect x={-M} y={-M} width={f.w + 2 * M} height={f.h + 2 * M} fill="rgba(0,0,0,0.001)" onMouseDown={onDown} onMouseMove={onMove} />
+      {preview && (
+        <>
+          <Line points={preview.guide} stroke="#60a5fa" strokeWidth={1.5} dash={[6, 4]} listening={false} />
+          {preview.dots.map((d, i) => (
+            <Circle key={i} x={d.x} y={d.y} radius={PERFORMER_RADIUS} fill="rgba(96,165,250,0.35)" stroke="#60a5fa" strokeWidth={1.5} listening={false} />
+          ))}
+        </>
+      )}
+    </Layer>
+  );
+}
