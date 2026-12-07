@@ -1,0 +1,158 @@
+import type { PaperSize } from "../contracts";
+import { FOOTBALL, GOAL_LINE_LEFT, getFieldSpec, hashYards } from "../field";
+import type { DrillSet, FieldType, HashStandard, Performer, Point, Show } from "../model";
+import { PAGE_MARGIN, PAPER_POINTS, type PageModel, type Primitive } from "./pageModel";
+
+export interface FieldLayout {
+  pageW: number;
+  pageH: number;
+  /** point per yard */
+  scale: number;
+  /** pojok kiri-atas lapangan di halaman */
+  originX: number;
+  originY: number;
+  /** ukuran lapangan (yard) */
+  fieldW: number;
+  fieldH: number;
+}
+
+const HEADER_H = 40;
+const FOOTER_H = 34;
+
+/** Lapangan diskalakan agar muat area di antara header dan footer, tengah horizontal. */
+export function computeFieldLayout(paper: PaperSize, fieldType: FieldType): FieldLayout {
+  const { width: pageW, height: pageH } = PAPER_POINTS[paper];
+  const { width: fieldW, height: fieldH } = getFieldSpec(fieldType);
+  const availW = pageW - 2 * PAGE_MARGIN;
+  const availH = pageH - PAGE_MARGIN - HEADER_H - FOOTER_H;
+  const scale = Math.min(availW / fieldW, availH / fieldH);
+  return {
+    pageW,
+    pageH,
+    scale,
+    originX: (pageW - fieldW * scale) / 2,
+    originY: PAGE_MARGIN + HEADER_H + (availH - fieldH * scale) / 2,
+    fieldW,
+    fieldH,
+  };
+}
+
+/** Yard -> halaman. y=0 (sideline depan) berada di BAWAH lapangan (penonton di bawah), x=0 di kiri. */
+export function yardToPage(l: FieldLayout, p: Point): Point {
+  return { x: l.originX + p.x * l.scale, y: l.originY + (l.fieldH - p.y) * l.scale };
+}
+
+const C = {
+  grass: "#f4f8f0",
+  endZone: "#e4ece0",
+  line: "#9aa59a",
+  major: "#7d887d",
+  hash: "#9aa59a",
+  number: "#8a948a",
+  text: "#111111",
+  muted: "#666666",
+  border: "#333333",
+};
+
+function drawField(items: Primitive[], l: FieldLayout, fieldType: FieldType, hash: HashStandard): void {
+  const tl = yardToPage(l, { x: 0, y: l.fieldH });
+  const w = l.fieldW * l.scale;
+  const h = l.fieldH * l.scale;
+  items.push({ kind: "rect", x: tl.x, y: tl.y, w, h, fill: C.grass, tag: "field" });
+  if (fieldType === "football") {
+    for (const x0 of [0, 110]) {
+      const p = yardToPage(l, { x: x0, y: l.fieldH });
+      items.push({ kind: "rect", x: p.x, y: p.y, w: 10 * l.scale, h, fill: C.endZone, tag: "endzone" });
+    }
+    const hy = hashYards(hash);
+    for (let k = 0; k <= 20; k++) {
+      const x = GOAL_LINE_LEFT + k * 5;
+      const a = yardToPage(l, { x, y: 0 });
+      const b = yardToPage(l, { x, y: FOOTBALL.height });
+      const major = k % 2 === 0;
+      items.push({ kind: "line", x1: a.x, y1: a.y, x2: b.x, y2: b.y, width: major ? 0.8 : 0.5, color: major ? C.major : C.line, tag: "yardline" });
+      if (major && k >= 2 && k <= 18) {
+        const label = String(Math.min(k * 5, 100 - k * 5));
+        const size = 9;
+        for (const y of [6, FOOTBALL.height - 6]) {
+          const p = yardToPage(l, { x, y });
+          items.push({ kind: "text", x: p.x, y: p.y + size * 0.35, text: label, size, align: "center", color: C.number, tag: "yardnumber" });
+        }
+      }
+    }
+    // Hash: tick kecil tiap yard.
+    for (let x = GOAL_LINE_LEFT; x <= GOAL_LINE_LEFT + 100; x++) {
+      for (const y of [hy.front, hy.back]) {
+        const p = yardToPage(l, { x, y });
+        items.push({ kind: "line", x1: p.x, y1: p.y - 1.5, x2: p.x, y2: p.y + 1.5, width: 0.4, color: C.hash, tag: "hash" });
+      }
+    }
+  } else {
+    for (let x = 5; x < l.fieldW; x += 5) {
+      const a = yardToPage(l, { x, y: 0 });
+      const b = yardToPage(l, { x, y: l.fieldH });
+      items.push({ kind: "line", x1: a.x, y1: a.y, x2: b.x, y2: b.y, width: 0.4, color: C.line, tag: "yardline" });
+    }
+  }
+  items.push({ kind: "rect", x: tl.x, y: tl.y, w, h, stroke: C.border, strokeWidth: 1, tag: "boundary" });
+}
+
+const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
+export const safeColor = (c: string | undefined, fallback = "#444444"): string => (c && HEX.test(c) ? c : fallback);
+
+export interface DrillChartContext {
+  show: Show;
+  paper: PaperSize;
+  showGhost: boolean;
+  /** performer yang ditampilkan (urut) */
+  performers: Performer[];
+}
+
+/** Satu halaman drill chart untuk set `setIndex`. */
+export function buildDrillChartPage(ctx: DrillChartContext, setIndex: number): PageModel {
+  const { show } = ctx;
+  const set: DrillSet = show.sets[setIndex];
+  const l = computeFieldLayout(ctx.paper, show.fieldType);
+  const items: Primitive[] = [];
+  const first = set.startCount + 1;
+  const last = set.startCount + set.durationCounts;
+  items.push({ kind: "text", x: PAGE_MARGIN, y: PAGE_MARGIN + 14, text: show.name, size: 14, bold: true, color: C.text, tag: "header-show" });
+  items.push({
+    kind: "text",
+    x: PAGE_MARGIN,
+    y: PAGE_MARGIN + 30,
+    text: `Set ${set.name}  -  Count ${first}-${last} (${set.durationCounts} counts)`,
+    size: 10,
+    color: C.muted,
+    tag: "header-set",
+  });
+  items.push({ kind: "text", x: l.pageW - PAGE_MARGIN, y: PAGE_MARGIN + 14, text: "Drill Chart", size: 10, align: "right", color: C.muted });
+  drawField(items, l, show.fieldType, show.hashStandard);
+
+  const r = Math.min(4, Math.max(2, l.scale * 0.45));
+  const prev = setIndex > 0 ? show.sets[setIndex - 1] : null;
+  if (ctx.showGhost && prev) {
+    for (const p of ctx.performers) {
+      const g = prev.positions[p.id];
+      if (!g) continue;
+      const col = safeColor(p.color);
+      const gp = yardToPage(l, g);
+      const cur = set.positions[p.id];
+      if (cur && Math.hypot(cur.x - g.x, cur.y - g.y) > 0.01) {
+        const cp = yardToPage(l, cur);
+        items.push({ kind: "line", x1: gp.x, y1: gp.y, x2: cp.x, y2: cp.y, width: 0.4, color: col, dash: [2, 2], opacity: 0.5, tag: "ghost-path" });
+      }
+      items.push({ kind: "circle", cx: gp.x, cy: gp.y, r, stroke: col, strokeWidth: 0.6, opacity: 0.35, tag: "ghost" });
+    }
+  }
+  for (const p of ctx.performers) {
+    const pos = set.positions[p.id];
+    if (!pos) continue;
+    const pp = yardToPage(l, pos);
+    items.push({ kind: "circle", cx: pp.x, cy: pp.y, r, fill: safeColor(p.color), stroke: "#000000", strokeWidth: 0.4, tag: "performer" });
+    items.push({ kind: "text", x: pp.x + r + 0.8, y: pp.y - r + 0.5, text: p.label, size: 5, color: C.text, tag: "performer-label" });
+  }
+  const legend = ctx.showGhost && prev ? "Titik berwarna = posisi set ini; lingkaran transparan + garis putus = posisi set sebelumnya" : "Y=0 (sideline depan) di bawah";
+  items.push({ kind: "text", x: PAGE_MARGIN, y: l.pageH - PAGE_MARGIN - 8, text: legend, size: 7, color: C.muted, tag: "legend" });
+  return { width: l.pageW, height: l.pageH, kind: "drill-chart", items, meta: { setIndex } };
+}

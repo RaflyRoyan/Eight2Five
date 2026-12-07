@@ -4,3 +4,4 @@
 import "./playback";
 import "./editor-tools";
 import "./formation-library";
+import "./export-pdf";
