@@ -223,7 +223,7 @@ export function FieldCanvas() {
             return <Circle key={p.id} x={q.x} y={q.y} radius={PERFORMER_RADIUS} stroke={p.color} strokeWidth={2} dash={[3, 2]} />;
           })}
         </Layer>
-        <Layer>
+        <Layer visible={!locked}>
           {performers.map((p) => (
             <PerformerNode
               key={p.id}
