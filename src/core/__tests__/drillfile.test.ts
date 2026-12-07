@@ -67,3 +67,57 @@ describe(".drill file tidak valid", () => {
     }
   });
 });
+
+describe("migrasi v1 → v2", () => {
+  const v1 = {
+    version: 1,
+    show: {
+      name: "Lama",
+      tempo: 132,
+      timeSignature: { beats: 4, unit: 4 },
+      fieldType: "football",
+      performers: [{ id: "p1", label: "1", color: "#fff" }],
+      sets: [
+        { id: "s1", name: "Set 1", startCount: 0, durationCounts: 8, positions: { p1: { x: 60, y: 20 } } },
+        { id: "s2", name: "Set 2", startCount: 8, durationCounts: 8, positions: { p1: { x: 70, y: 20 } } },
+      ],
+    },
+  };
+
+  it("file v1 dibuka dan mendapat default v2, data lama utuh", () => {
+    const show = parseShow(JSON.stringify(v1));
+    expect(show.tempo).toBe(132);
+    expect(show.sets[1].positions.p1).toEqual({ x: 70, y: 20 });
+    expect(show.tempoMap).toEqual([]);
+    expect(show.rehearsalMarks).toEqual([]);
+    expect(show.hashStandard).toBe("college");
+    expect(show.audio).toBeNull();
+    expect(show.validation).toEqual({ minDistanceYards: 1, minStepsToFive: 6, checkBounds: true });
+  });
+  it("hasil migrasi disimpan sebagai versi terkini dan round-trip stabil", () => {
+    const show = parseShow(JSON.stringify(v1));
+    const text = serializeShow(show);
+    expect(JSON.parse(text).version).toBe(CURRENT_VERSION);
+    expect(parseShow(text)).toStrictEqual(show);
+  });
+  it("v1 dengan show rusak tetap gagal dengan pesan jelas", () => {
+    expect(() => parseShow(JSON.stringify({ version: 1, show: { name: "x" } }))).toThrowError(/tidak valid/);
+    expect(() => parseShow(JSON.stringify({ version: 1, show: null }))).toThrowError(/show/);
+  });
+});
+
+describe("field v2 tidak valid", () => {
+  const base = () => JSON.parse(serializeShow(createEmptyShow()));
+  const bad: [string, (f: ReturnType<typeof base>) => void, RegExp][] = [
+    ["hashStandard asing", (f) => (f.show.hashStandard = "xyz"), /hashStandard/],
+    ["tempoMap bpm 0", (f) => (f.show.tempoMap = [{ count: 8, bpm: 0 }]), /tempoMap/],
+    ["rehearsalMarks bukan array", (f) => (f.show.rehearsalMarks = {}), /rehearsalMarks/],
+    ["audio tanpa fileName", (f) => (f.show.audio = { offsetSeconds: 0 }), /audio/],
+    ["validation hilang", (f) => delete f.show.validation, /validation/],
+  ];
+  it.each(bad)("%s", (_n, mutate, msg) => {
+    const f = base();
+    mutate(f);
+    expect(() => parseShow(JSON.stringify(f))).toThrowError(msg);
+  });
+});

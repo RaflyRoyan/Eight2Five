@@ -1,4 +1,4 @@
-import { CURRENT_VERSION, type DrillFile, type Show } from "./model";
+import { CURRENT_VERSION, DEFAULT_VALIDATION, type DrillFile, type Show } from "./model";
 
 /** Versi terlama yang masih bisa dimigrasi. */
 export const MIN_SUPPORTED_VERSION = 1;
@@ -10,9 +10,14 @@ export function createEmptyShow(name = "Untitled Show"): Show {
     name,
     tempo: 120,
     timeSignature: { beats: 4, unit: 4 },
+    tempoMap: [],
+    rehearsalMarks: [],
     fieldType: "football",
+    hashStandard: "college",
     performers: [],
     sets: [{ id: "set-1", name: "Set 1", startCount: 0, durationCounts: 8, positions: {} }],
+    audio: null,
+    validation: { ...DEFAULT_VALIDATION },
   };
 }
 
@@ -21,10 +26,23 @@ export function serializeShow(show: Show): string {
   return JSON.stringify(file, null, 2);
 }
 
-/** Migrasi bertahap: tiap versi lama → versi berikutnya. Saat ada v2, tambah case di sini. */
+/** v1 → v2: tambah tempoMap, rehearsalMarks, hashStandard, audio, validation dengan default. */
+function v1ToV2(show: unknown): unknown {
+  if (!isObject(show)) return show; // biarkan validasi melaporkan
+  return {
+    ...show,
+    tempoMap: [],
+    rehearsalMarks: [],
+    hashStandard: "college",
+    audio: null,
+    validation: { ...DEFAULT_VALIDATION },
+  };
+}
+
+/** Migrasi bertahap: tiap versi lama → versi berikutnya. Saat ada v3, tambah langkah di sini. */
 function migrate(file: { version: number; show: unknown }): { version: number; show: unknown } {
-  const f = file;
-  // contoh: if (f.version === 1) { f = { version: 2, show: upgradeV1(f.show) }; }
+  let f = file;
+  if (f.version === 1) f = { version: 2, show: v1ToV2(f.show) };
   return f;
 }
 
@@ -38,6 +56,23 @@ function assertShow(s: unknown): asserts s is Show {
   if (typeof s.tempo !== "number") throw new Error("Format file tidak valid: tempo");
   if (!isObject(s.timeSignature)) throw new Error("Format file tidak valid: timeSignature");
   if (s.fieldType !== "football" && s.fieldType !== "indoor") throw new Error("Format file tidak valid: fieldType");
+  if (s.hashStandard !== "college" && s.hashStandard !== "highschool" && s.hashStandard !== "nfl") {
+    throw new Error("Format file tidak valid: hashStandard");
+  }
+  if (!Array.isArray(s.tempoMap) || s.tempoMap.some((t) => !isObject(t) || !Number.isFinite(t.count) || !Number.isFinite(t.bpm) || (t.bpm as number) <= 0)) {
+    throw new Error("Format file tidak valid: tempoMap");
+  }
+  if (!Array.isArray(s.rehearsalMarks) || s.rehearsalMarks.some((m) => !isObject(m) || typeof m.id !== "string" || typeof m.name !== "string" || !Number.isFinite(m.count))) {
+    throw new Error("Format file tidak valid: rehearsalMarks");
+  }
+  if (s.audio !== null) {
+    const a = s.audio;
+    if (!isObject(a) || typeof a.fileName !== "string" || !Number.isFinite(a.offsetSeconds)) throw new Error("Format file tidak valid: audio");
+  }
+  const v = s.validation;
+  if (!isObject(v) || !Number.isFinite(v.minDistanceYards) || !Number.isFinite(v.minStepsToFive) || typeof v.checkBounds !== "boolean") {
+    throw new Error("Format file tidak valid: validation");
+  }
   if (!Array.isArray(s.performers)) throw new Error("Format file tidak valid: performers");
   if (!Array.isArray(s.sets) || s.sets.length === 0) throw new Error("Format file tidak valid: sets");
   for (const p of s.performers) {

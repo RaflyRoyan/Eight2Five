@@ -1,4 +1,6 @@
-import type { FieldType } from "./model";
+import type { FieldType, HashStandard } from "./model";
+
+export type { HashStandard };
 
 export interface FieldSpec {
   /** Panjang (sumbu x) dalam yard, termasuk end zone. */
@@ -16,8 +18,7 @@ export const INDOOR: FieldSpec = { width: 30, height: 20 };
 export const GOAL_LINE_LEFT = 10;
 export const GOAL_LINE_RIGHT = 110;
 
-/** Standar hash mark. Jarak hash dari sideline terdekat dalam yard. */
-export type HashStandard = "college" | "highschool" | "nfl";
+/** Jarak hash dari sideline terdekat dalam yard. */
 export const HASH_FROM_SIDELINE: Record<HashStandard, number> = {
   college: 60 / 3, // 60 ft
   highschool: 160 / 9, // 53 ft 4 in
