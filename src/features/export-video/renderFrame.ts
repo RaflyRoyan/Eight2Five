@@ -1,0 +1,210 @@
+/**
+ * Render frame OFFLINE langsung dari data Show ke canvas 2D (bukan Konva, bukan screenshot DOM).
+ * Context 2D dan pembuatan canvas diinjeksi agar bisa diuji dengan context palsu.
+ */
+import { safeColor } from "../../core/export-data/chart";
+import { FOOTBALL, GOAL_LINE_LEFT, hashYards } from "../../core/field";
+import type { Show } from "../../core/model";
+import { createTempoMap } from "../../core/tempo";
+import {
+  computeVideoLayout,
+  sceneForFrame,
+  yardToPixel,
+  type VideoFramePlan,
+  type VideoJobOptions,
+  type VideoLayout,
+} from "../../core/video";
+import type { FrameRenderer } from "./ports";
+
+/** Subset CanvasRenderingContext2D yang dipakai renderer. */
+export interface Ctx2D {
+  fillStyle: unknown;
+  strokeStyle: unknown;
+  lineWidth: number;
+  font: string;
+  textAlign: string;
+  textBaseline: string;
+  fillRect(x: number, y: number, w: number, h: number): void;
+  strokeRect(x: number, y: number, w: number, h: number): void;
+  beginPath(): void;
+  moveTo(x: number, y: number): void;
+  lineTo(x: number, y: number): void;
+  stroke(): void;
+  arc(x: number, y: number, r: number, a0: number, a1: number): void;
+  fill(): void;
+  fillText(text: string, x: number, y: number): void;
+  drawImage(image: unknown, dx: number, dy: number): void;
+}
+
+export interface CanvasHandle {
+  canvas: unknown;
+  ctx: Ctx2D;
+}
+
+export type CanvasFactory = (width: number, height: number) => CanvasHandle;
+
+const C = {
+  bg: "#101418",
+  grass: "#2f6b3a",
+  endZone: "#285a31",
+  line: "rgba(255,255,255,0.55)",
+  major: "rgba(255,255,255,0.85)",
+  hash: "rgba(255,255,255,0.7)",
+  number: "rgba(255,255,255,0.5)",
+  boundary: "#ffffff",
+  text: "#f2f2f2",
+  muted: "#b8c0c8",
+  label: "#ffffff",
+};
+
+const FONT = "system-ui, Segoe UI, Arial, sans-serif";
+
+/** Lapangan (statis) digambar sekali ke canvas latar, lalu di-drawImage tiap frame. */
+export function drawField(ctx: Ctx2D, l: VideoLayout, show: Pick<Show, "fieldType" | "hashStandard">): void {
+  ctx.fillStyle = C.bg;
+  ctx.fillRect(0, 0, l.width, l.height);
+  const tl = yardToPixel(l, { x: 0, y: l.fieldH });
+  const w = l.fieldW * l.scale;
+  const h = l.fieldH * l.scale;
+  ctx.fillStyle = C.grass;
+  ctx.fillRect(tl.x, tl.y, w, h);
+  const line = (x1: number, y1: number, x2: number, y2: number, width: number, color: string) => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  };
+  if (show.fieldType === "football") {
+    ctx.fillStyle = C.endZone;
+    for (const x0 of [0, 110]) {
+      const p = yardToPixel(l, { x: x0, y: l.fieldH });
+      ctx.fillRect(p.x, p.y, 10 * l.scale, h);
+    }
+    const hy = hashYards(show.hashStandard);
+    const fontPx = Math.max(10, Math.round(l.scale * 2.2));
+    ctx.font = `bold ${fontPx}px ${FONT}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (let k = 0; k <= 20; k++) {
+      const x = GOAL_LINE_LEFT + k * 5;
+      const a = yardToPixel(l, { x, y: 0 });
+      const b = yardToPixel(l, { x, y: FOOTBALL.height });
+      const major = k % 2 === 0;
+      line(a.x, a.y, b.x, b.y, major ? 2 : 1, major ? C.major : C.line);
+      if (major && k >= 2 && k <= 18) {
+        ctx.fillStyle = C.number;
+        const label = String(Math.min(k * 5, 100 - k * 5));
+        for (const y of [6, FOOTBALL.height - 6]) {
+          const p = yardToPixel(l, { x, y });
+          ctx.fillText(label, p.x, p.y);
+        }
+      }
+    }
+    const tick = Math.max(2, l.scale * 0.3);
+    for (let x = GOAL_LINE_LEFT; x <= GOAL_LINE_LEFT + 100; x++) {
+      for (const y of [hy.front, hy.back]) {
+        const p = yardToPixel(l, { x, y });
+        line(p.x, p.y - tick, p.x, p.y + tick, 1, C.hash);
+      }
+    }
+  } else {
+    for (let x = 5; x < l.fieldW; x += 5) {
+      const a = yardToPixel(l, { x, y: 0 });
+      const b = yardToPixel(l, { x, y: l.fieldH });
+      line(a.x, a.y, b.x, b.y, 1, C.line);
+    }
+  }
+  ctx.strokeStyle = C.boundary;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(tl.x, tl.y, w, h);
+}
+
+export interface RendererInit {
+  show: Show;
+  plan: VideoFramePlan;
+  options: Pick<VideoJobOptions, "showLabels" | "showCounts" | "showSetName">;
+  width: number;
+  height: number;
+  createCanvas: CanvasFactory;
+}
+
+export function createFrameRenderer(init: RendererInit): FrameRenderer {
+  const { show, plan, options, width, height } = init;
+  const layout = computeVideoLayout(width, height, show.fieldType);
+  const tempo = createTempoMap(show);
+  const main = init.createCanvas(width, height);
+  const bg = init.createCanvas(width, height);
+  drawField(bg.ctx, layout, show);
+  const ctx = main.ctx;
+  const radius = Math.max(4, layout.scale * 0.5);
+  const labelPx = Math.max(10, Math.round(layout.scale * 1.1));
+  const titlePx = Math.max(14, Math.round(layout.headerHeight * 0.36));
+  const subPx = Math.max(11, Math.round(layout.headerHeight * 0.27));
+  const margin = Math.round(height * 0.025);
+
+  return {
+    canvas: main.canvas,
+    render(frame) {
+      const scene = sceneForFrame(show, tempo, plan, frame);
+      ctx.drawImage(bg.canvas, 0, 0);
+
+      // Performer (urut show.performers; yang tanpa posisi dilewati).
+      ctx.lineWidth = Math.max(1, radius * 0.18);
+      for (const p of show.performers) {
+        const pos = scene.positions[p.id];
+        if (!pos) continue;
+        const px = yardToPixel(layout, pos);
+        ctx.fillStyle = safeColor(p.color);
+        ctx.strokeStyle = "#000000";
+        ctx.beginPath();
+        ctx.arc(px.x, px.y, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      if (options.showLabels) {
+        ctx.font = `bold ${labelPx}px ${FONT}`;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = C.label;
+        for (const p of show.performers) {
+          const pos = scene.positions[p.id];
+          if (!pos) continue;
+          const px = yardToPixel(layout, pos);
+          ctx.fillText(p.label, px.x + radius + 2, px.y);
+        }
+      }
+
+      // Header: nama show + set (kiri), count + birama/ketukan (kanan).
+      ctx.textBaseline = "alphabetic";
+      ctx.textAlign = "left";
+      ctx.font = `bold ${titlePx}px ${FONT}`;
+      ctx.fillStyle = C.text;
+      ctx.fillText(show.name, margin, margin + titlePx);
+      if (options.showSetName && scene.overlay.setName !== null) {
+        ctx.font = `${subPx}px ${FONT}`;
+        ctx.fillStyle = C.muted;
+        ctx.fillText(scene.overlay.setName, margin, margin + titlePx + subPx + 4);
+      }
+      if (options.showCounts) {
+        ctx.textAlign = "right";
+        ctx.font = `bold ${titlePx}px ${FONT}`;
+        ctx.fillStyle = C.text;
+        ctx.fillText(scene.overlay.countLabel, width - margin, margin + titlePx);
+        ctx.font = `${subPx}px ${FONT}`;
+        ctx.fillStyle = C.muted;
+        ctx.fillText(scene.overlay.barBeatLabel, width - margin, margin + titlePx + subPx + 4);
+      }
+    },
+  };
+}
+
+/** Canvas nyata: OffscreenCanvas bila ada, kalau tidak <canvas> tersembunyi. */
+export const createDomCanvas: CanvasFactory = (width, height) => {
+  const canvas: OffscreenCanvas | HTMLCanvasElement =
+    typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(width, height) : Object.assign(document.createElement("canvas"), { width, height });
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Context canvas 2D tidak tersedia.");
+  return { canvas, ctx: ctx as unknown as Ctx2D };
+};
