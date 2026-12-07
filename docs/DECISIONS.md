@@ -20,7 +20,6 @@ Keputusan konvensi. Status: **DECIDED** (sudah disetujui pemilik produk) atau **
 | D12 | Clock playback menerima `ClockSource`; default `performance.now`, Paket B menyediakan sumber berbasis `AudioContext` saat ada audio. | anti-drift |
 | D13 | File bersama (`capabilities/default.json`, `Cargo.toml`, `package.json`, lockfile, `contracts.ts`, `model.ts`/`project.ts`) tidak diedit paralel; perubahan lewat commit terpisah saat integrasi atau Fase 0. | lihat WORKPACKAGES.md |
 | D14 | Format .drill v2 dibuat sekali di Fase 0 dengan semua field antisipasi (tempoMap, rehearsalMarks, hashStandard, audio, validation). Paket tidak menaikkan versi sendiri-sendiri. | |
-
 | D15 | Penomoran count mulai dari **1** (hitungan birama: 1,2,3,4 untuk 4/4; 1,2 untuk 2/4; dst). Secara internal sumbu waktu 0-based (`startCount: 0` = detik 0 = count 1); UI dan dokumen export selalu menampilkan 1-based. Posisi birama/ketukan diturunkan dari time signature di `tempoMap`. | dijawab pemilik produk |
 | D16 | "N to 5" dihitung per transisi dari `durationCounts` set asal transisi, dan hanya count bergerak: tahan (hold) dimodelkan sebagai set tersendiri dengan posisi identik (mis. 2 beat diam + 2 beat gerak = 2 set). Transisi dengan posisi identik → `stepsToFive: null`. | dijawab pemilik produk |
 | D17 | Tabrakan: jarak minimum 1 yard diukur dari pusat ke pusat performer (dapat diatur di `Show.validation`). | |
