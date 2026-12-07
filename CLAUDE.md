@@ -20,3 +20,4 @@ Tauri 2 + Vite + React 19 + TypeScript (strict), Zustand, react-konva, Tailwind 
 - Test: `npm run test` (watch: `npm run test:watch`)
 - Typecheck: `npx tsc --noEmit`
 - Build: `npm run tauri build`
+- Perf: panel dev-only `src/dev/PerfPanel.tsx` (muncul hanya saat `npm run tauri dev`/`npm run dev`), benchmark drag 100 dari 200 performer × 20 set.
