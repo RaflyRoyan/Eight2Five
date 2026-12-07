@@ -31,7 +31,15 @@ Keputusan konvensi. Status: **DECIDED** (sudah disetujui pemilik produk) atau **
 | D23 | Muxer MP4 tetap `mp4-muxer` 5.2.2 (MIT, deprecated di npm); migrasi ke Mediabunny (MPL-2.0) ditunda, hanya menyentuh `createMp4MuxerPort`. | Paket F |
 | D24 | Setelah Save As, `AudioRef.relativePath` tidak diperbarui otomatis; cadangan `absolutePath` tetap berlaku. | Paket B |
 | D25 | Kecepatan playback di luar 0.5x–1.5x: audio dibisukan (tidak membatasi kecepatan). | Paket B |
+| D26 | Paket A: akhir pertunjukan = `startCount` set terakhir + `durationCounts`-nya (set terakhir ditahan). Antar set: performer menetap di tujuan bila ada celah; durasi melebihi jarak → transisi dipotong di `startCount` berikutnya. Selesai tanpa loop → status "paused" di count akhir (Putar lagi mengulang dari awal). Satu count = satu ketukan; penyebut time signature tidak mengubah kecepatan. Time signature berubah di tengah birama → birama baru mulai di titik perubahan. Scrub selalu menjeda. Tampilan "Count N" = floor(count)+1. | diterima pemilik produk (semua default) |
+| D27 | Paket C: snap dikenakan pada titik gestur (ada tombol "Snap sekarang" per performer); "Tengah H/V" = tengah kotak pembatas seleksi; "Atas" = y terbesar; rotate positif = berlawanan jarum jam; distribute diurutkan menurut koordinat, min 3 performer; 1 performer pada kurva ditaruh di tengah; formasi dengan jumlah titik beda → hanya min(n, m) ditempatkan + peringatan; blok: baris = max(baris, ceil(n/kolom)); ambang tarik garis yard/hash 1 yd dan menimpa grid; garis yard/hash hanya di football; selama alat bentuk aktif performer tidak bisa di-drag. | diterima |
+| D28 | Paket D: show satu set dicek tabrakan dan batas pada set itu; path-cross hanya perpotongan sejati tanpa melihat waktu (ujung menyentuh/sejajar/berimpit tidak dihitung); keluar lapangan = satu isu per performer per transisi; tabrakan statis pada set yang ditahan dilaporkan di tiap transisi; sampel di count bulat; klik isu memanggil `seek()` yang menjeda playback sehingga editor terkunci sampai Stop (usul metode seek tanpa mengunci: belum diputuskan). | diterima, kecuali usul seek (OPEN) |
+| D29 | Paket E: `startCount` dot book 1-based (count terakhir = startCount+durasi-1); binder = semua drill chart dulu lalu dot book per performer; lapangan di halaman: sideline depan di bawah, Side 1 di kiri; performer tanpa posisi di sebuah set dilewati; transisi pertama dalam rentang set dan ghost memakai set sebelum rentang (show penuh); angka yard tiap 10 yd; hasil kosong → satu halaman pemberitahuan. | diterima |
 
 ## OPEN
 
-Tidak ada saat ini. Tambahkan pertanyaan baru di sini dengan default sementara dan paket yang diblokir.
+| # | Pertanyaan | Default sementara | Memblokir |
+|---|---|---|---|
+| Q6 | Klik isu di panel validasi mengunci editor (seek menjeda playback). Usul: metode `seek` di controller Paket A yang memindahkan playhead tanpa mengubah status. | Perilaku sekarang (mengunci) tetap berlaku | Paket D, A |
+
+Tambahkan pertanyaan baru di sini dengan default sementara dan paket yang diblokir.
