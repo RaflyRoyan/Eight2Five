@@ -1,0 +1,170 @@
+import { create } from "zustand";
+import {
+  addPerformer as opAddPerformer,
+  addSet as opAddSet,
+  createEmptyShow,
+  deletePerformers as opDeletePerformers,
+  deleteSet as opDeleteSet,
+  duplicateSet as opDuplicateSet,
+  movePerformers as opMovePerformers,
+  updateSet as opUpdateSet,
+  type DrillSet,
+  type Point,
+  type Show,
+} from "../core";
+
+const HISTORY_LIMIT = 200;
+
+interface EditorState {
+  show: Show;
+  savedShow: Show;
+  filePath: string | null;
+  past: Show[];
+  future: Show[];
+  currentSetId: string;
+  selection: string[];
+  /** Snapshot awal gesture (drag) yang sedang berjalan. */
+  gestureBase: Show | null;
+
+  // dokumen
+  loadShow(show: Show, path: string | null): void;
+  newShow(): void;
+  markSaved(path: string): void;
+  // history
+  undo(): void;
+  redo(): void;
+  // gesture
+  beginGesture(): void;
+  endGesture(): void;
+  // edit
+  addPerformerAt(at: Point): void;
+  moveSelected(deltas: Record<string, Point>): void;
+  deleteSelected(): void;
+  addSet(): void;
+  duplicateSet(): void;
+  deleteSet(id: string): void;
+  renameSet(id: string, name: string): void;
+  setDuration(id: string, counts: number): void;
+  // view
+  selectSet(id: string): void;
+  setSelection(ids: string[]): void;
+  renameShow(name: string): void;
+}
+
+function pushHistory(s: EditorState, next: Show): Partial<EditorState> {
+  if (next === s.show) return {};
+  return { show: next, past: [...s.past, s.show].slice(-HISTORY_LIMIT), future: [] };
+}
+
+function fresh(show: Show, path: string | null): Partial<EditorState> {
+  return {
+    show,
+    savedShow: show,
+    filePath: path,
+    past: [],
+    future: [],
+    gestureBase: null,
+    currentSetId: show.sets[0].id,
+    selection: [],
+  };
+}
+
+const initial = createEmptyShow();
+
+export const useEditor = create<EditorState>((set) => ({
+  show: initial,
+  savedShow: initial,
+  filePath: null,
+  past: [],
+  future: [],
+  currentSetId: initial.sets[0].id,
+  selection: [],
+  gestureBase: null,
+
+  loadShow: (show, path) => set(fresh(show, path)),
+  newShow: () => set(fresh(createEmptyShow(), null)),
+  markSaved: (path) => set((s) => ({ savedShow: s.show, filePath: path })),
+
+  undo: () =>
+    set((s) => {
+      const prev = s.past[s.past.length - 1];
+      if (!prev) return {};
+      return { show: prev, past: s.past.slice(0, -1), future: [s.show, ...s.future], ...fixRefs(prev, s) };
+    }),
+  redo: () =>
+    set((s) => {
+      const [next, ...rest] = s.future;
+      if (!next) return {};
+      return { show: next, past: [...s.past, s.show], future: rest, ...fixRefs(next, s) };
+    }),
+
+  beginGesture: () => set((s) => ({ gestureBase: s.show })),
+  endGesture: () =>
+    set((s) => {
+      const base = s.gestureBase;
+      if (!base || base === s.show) return { gestureBase: null };
+      return { gestureBase: null, past: [...s.past, base].slice(-HISTORY_LIMIT), future: [] };
+    }),
+
+  addPerformerAt: (at) =>
+    set((s) => {
+      const next = opAddPerformer(s.show, s.currentSetId, at);
+      const added = next.performers[next.performers.length - 1];
+      return { ...pushHistory(s, next), selection: [added.id] };
+    }),
+
+  // Dipakai saat drag: update transient (tanpa history); history dicatat endGesture().
+  moveSelected: (deltas) =>
+    set((s) => {
+      const cur = s.show.sets.find((x) => x.id === s.currentSetId)!;
+      const moves: Record<string, Point> = {};
+      for (const [id, d] of Object.entries(deltas)) {
+        const p = cur.positions[id];
+        if (p) moves[id] = { x: p.x + d.x, y: p.y + d.y };
+      }
+      const next = opMovePerformers(s.show, s.currentSetId, moves);
+      return s.gestureBase ? { show: next } : pushHistory(s, next);
+    }),
+
+  deleteSelected: () =>
+    set((s) => (s.selection.length ? { ...pushHistory(s, opDeletePerformers(s.show, s.selection)), selection: [] } : {})),
+
+  addSet: () =>
+    set((s) => {
+      const id = `set-${Date.now().toString(36)}`;
+      return { ...pushHistory(s, opAddSet(s.show, s.currentSetId, id)), currentSetId: id };
+    }),
+  duplicateSet: () =>
+    set((s) => {
+      const id = `set-${Date.now().toString(36)}`;
+      return { ...pushHistory(s, opDuplicateSet(s.show, s.currentSetId, id)), currentSetId: id };
+    }),
+  deleteSet: (id) =>
+    set((s) => {
+      const next = opDeleteSet(s.show, id);
+      if (next === s.show) return {};
+      const idx = s.show.sets.findIndex((x) => x.id === id);
+      const fallback = next.sets[Math.max(0, idx - 1)].id;
+      return { ...pushHistory(s, next), currentSetId: s.currentSetId === id ? fallback : s.currentSetId };
+    }),
+  renameSet: (id, name) => set((s) => pushHistory(s, opUpdateSet(s.show, id, { name }))),
+  setDuration: (id, counts) =>
+    set((s) => (counts >= 1 ? pushHistory(s, opUpdateSet(s.show, id, { durationCounts: Math.round(counts) })) : {})),
+
+  selectSet: (id) => set({ currentSetId: id }),
+  setSelection: (ids) => set({ selection: ids }),
+  renameShow: (name) => set((s) => pushHistory(s, { ...s.show, name })),
+}));
+
+/** Setelah undo/redo: pastikan set aktif & seleksi masih valid. */
+function fixRefs(show: Show, s: EditorState): Partial<EditorState> {
+  const ids = new Set(show.performers.map((p) => p.id));
+  return {
+    currentSetId: show.sets.some((x) => x.id === s.currentSetId) ? s.currentSetId : show.sets[0].id,
+    selection: s.selection.filter((id) => ids.has(id)),
+  };
+}
+
+export const selectIsDirty = (s: EditorState): boolean => s.show !== s.savedShow;
+export const selectCurrentSet = (s: EditorState): DrillSet =>
+  s.show.sets.find((x) => x.id === s.currentSetId) ?? s.show.sets[0];

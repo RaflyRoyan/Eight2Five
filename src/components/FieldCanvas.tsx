@@ -1,0 +1,249 @@
+import Konva from "konva";
+import { useEffect, useRef, useState } from "react";
+import { Circle, Group, Layer, Rect, Stage, Text } from "react-konva";
+import type { Performer } from "../core";
+import { PX_PER_YARD, fieldPixelSize, pxToYard, yardToPx } from "../render/coords";
+import { selectCurrentSet, useEditor } from "../store/editor";
+import { useUi } from "../store/ui";
+import { FieldLayer } from "./FieldLayer";
+
+const RADIUS = 7;
+const MIN_SCALE = 0.2;
+const MAX_SCALE = 8;
+
+interface View {
+  scale: number;
+  x: number;
+  y: number;
+}
+
+export function FieldCanvas() {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<Konva.Stage>(null);
+  const [size, setSize] = useState({ w: 800, h: 500 });
+  const [view, setView] = useState<View>({ scale: 1, x: 0, y: 0 });
+  const [marquee, setMarquee] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null);
+  const panRef = useRef<{ sx: number; sy: number; vx: number; vy: number } | null>(null);
+  const spaceRef = useRef(false);
+
+  const show = useEditor((s) => s.show);
+  const current = useEditor(selectCurrentSet);
+  const selection = useEditor((s) => s.selection);
+  const tool = useUi((s) => s.tool);
+  const fitRequest = useUi((s) => s.fitRequest);
+  const zoomRequest = useUi((s) => s.zoomRequest);
+
+  const ft = show.fieldType;
+  const idx = show.sets.findIndex((s) => s.id === current.id);
+  const prev = idx > 0 ? show.sets[idx - 1] : null;
+
+  const fit = (w = size.w, h = size.h) => {
+    const f = fieldPixelSize(ft);
+    const scale = Math.min((w - 40) / f.w, (h - 40) / f.h);
+    setView({ scale, x: (w - f.w * scale) / 2, y: (h - f.h * scale) / 2 });
+  };
+
+  useEffect(() => {
+    const el = containerRef.current!;
+    const ro = new ResizeObserver(() => {
+      const w = el.clientWidth;
+      const h = el.clientHeight;
+      setSize({ w, h });
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // Fit saat pertama, saat diminta, atau jenis lapangan berubah.
+  useEffect(() => {
+    fit(containerRef.current!.clientWidth, containerRef.current!.clientHeight);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fitRequest, ft]);
+
+  useEffect(() => {
+    if (!zoomRequest) return;
+    zoomAt(size.w / 2, size.h / 2, zoomRequest.factor);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [zoomRequest]);
+
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      if (e.code === "Space" && !(e.target instanceof HTMLInputElement)) {
+        spaceRef.current = true;
+        e.preventDefault();
+      }
+    };
+    const up = (e: KeyboardEvent) => {
+      if (e.code === "Space") spaceRef.current = false;
+    };
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+    };
+  }, []);
+
+  function zoomAt(px: number, py: number, factor: number) {
+    setView((v) => {
+      const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, v.scale * factor));
+      const k = scale / v.scale;
+      return { scale, x: px - (px - v.x) * k, y: py - (py - v.y) * k };
+    });
+  }
+
+  const onWheel = (e: Konva.KonvaEventObject<WheelEvent>) => {
+    e.evt.preventDefault();
+    const p = stageRef.current!.getPointerPosition()!;
+    zoomAt(p.x, p.y, e.evt.deltaY < 0 ? 1.1 : 1 / 1.1);
+  };
+
+  const worldPointer = () => stageRef.current!.getRelativePointerPosition()!;
+
+  const onMouseDown = (e: Konva.KonvaEventObject<MouseEvent>) => {
+    const stage = stageRef.current!;
+    const isPan = e.evt.button === 1 || e.evt.button === 2 || spaceRef.current;
+    if (isPan) {
+      const p = stage.getPointerPosition()!;
+      panRef.current = { sx: p.x, sy: p.y, vx: view.x, vy: view.y };
+      return;
+    }
+    if (e.evt.button !== 0 || e.target !== stage) return;
+    const w = worldPointer();
+    if (tool === "add") {
+      useEditor.getState().addPerformerAt(pxToYard(w, ft));
+      return;
+    }
+    useEditor.getState().setSelection([]);
+    setMarquee({ x1: w.x, y1: w.y, x2: w.x, y2: w.y });
+  };
+
+  const onMouseMove = () => {
+    const stage = stageRef.current!;
+    if (panRef.current) {
+      const p = stage.getPointerPosition()!;
+      const s = panRef.current;
+      setView((v) => ({ ...v, x: s.vx + (p.x - s.sx), y: s.vy + (p.y - s.sy) }));
+    } else if (marquee) {
+      const w = worldPointer();
+      setMarquee({ ...marquee, x2: w.x, y2: w.y });
+    }
+  };
+
+  const onMouseUp = () => {
+    panRef.current = null;
+    if (!marquee) return;
+    const x0 = Math.min(marquee.x1, marquee.x2);
+    const x1 = Math.max(marquee.x1, marquee.x2);
+    const y0 = Math.min(marquee.y1, marquee.y2);
+    const y1 = Math.max(marquee.y1, marquee.y2);
+    const ids = Object.entries(current.positions)
+      .filter(([, p]) => {
+        const q = yardToPx(p, ft);
+        return q.x >= x0 && q.x <= x1 && q.y >= y0 && q.y <= y1;
+      })
+      .map(([id]) => id);
+    useEditor.getState().setSelection(ids);
+    setMarquee(null);
+  };
+
+  const dragMove = (id: string, node: Konva.Node) => {
+    const st = useEditor.getState();
+    const stored = selectCurrentSet(st).positions[id];
+    if (!stored) return;
+    const now = pxToYard({ x: node.x(), y: node.y() }, ft);
+    const d = { x: now.x - stored.x, y: now.y - stored.y };
+    const ids = st.selection.includes(id) ? st.selection : [id];
+    st.moveSelected(Object.fromEntries(ids.map((i) => [i, d])));
+  };
+
+  const performers = show.performers.filter((p) => current.positions[p.id]);
+  const ghosts = prev ? show.performers.filter((p) => prev.positions[p.id]) : [];
+  const f = fieldPixelSize(ft);
+
+  return (
+    <div ref={containerRef} className="relative h-full w-full overflow-hidden bg-gray-900" onContextMenu={(e) => e.preventDefault()}>
+      <Stage
+        ref={stageRef}
+        width={size.w}
+        height={size.h}
+        x={view.x}
+        y={view.y}
+        scaleX={view.scale}
+        scaleY={view.scale}
+        onWheel={onWheel}
+        onMouseDown={onMouseDown}
+        onMouseMove={onMouseMove}
+        onMouseUp={onMouseUp}
+        onMouseLeave={onMouseUp}
+        style={{ cursor: tool === "add" ? "crosshair" : spaceRef.current ? "grab" : "default" }}
+      >
+        <FieldLayer fieldType={ft} />
+        <Layer listening={false} opacity={0.3}>
+          {ghosts.map((p) => {
+            const q = yardToPx(prev!.positions[p.id], ft);
+            return <Circle key={p.id} x={q.x} y={q.y} radius={RADIUS} stroke={p.color} strokeWidth={2} dash={[3, 2]} />;
+          })}
+        </Layer>
+        <Layer>
+          {performers.map((p) => (
+            <PerformerNode
+              key={p.id}
+              performer={p}
+              pos={yardToPx(current.positions[p.id], ft)}
+              selected={selection.includes(p.id)}
+              onDragMove={(node) => dragMove(p.id, node)}
+            />
+          ))}
+          {marquee && (
+            <Rect
+              x={Math.min(marquee.x1, marquee.x2)}
+              y={Math.min(marquee.y1, marquee.y2)}
+              width={Math.abs(marquee.x2 - marquee.x1)}
+              height={Math.abs(marquee.y2 - marquee.y1)}
+              fill="rgba(59,130,246,0.2)"
+              stroke="#3b82f6"
+              strokeWidth={1 / view.scale}
+              listening={false}
+            />
+          )}
+        </Layer>
+      </Stage>
+      <div className="pointer-events-none absolute bottom-2 left-2 rounded bg-black/50 px-2 py-1 text-xs text-gray-300">
+        {Math.round(view.scale * 100)}% · {PX_PER_YARD}px/yd · {f.w / PX_PER_YARD}×{(f.h / PX_PER_YARD).toFixed(1)} yd · scroll=zoom, Space/klik-kanan+drag=geser
+      </div>
+    </div>
+  );
+}
+
+function PerformerNode(props: {
+  performer: Performer;
+  pos: { x: number; y: number };
+  selected: boolean;
+  onDragMove: (node: Konva.Node) => void;
+}) {
+  const { performer: p, pos, selected } = props;
+  return (
+    <Group
+      x={pos.x}
+      y={pos.y}
+      draggable
+      onMouseDown={(e) => {
+        if (e.evt.button !== 0) return;
+        e.cancelBubble = true;
+        const st = useEditor.getState();
+        if (e.evt.shiftKey) {
+          st.setSelection(st.selection.includes(p.id) ? st.selection.filter((i) => i !== p.id) : [...st.selection, p.id]);
+        } else if (!st.selection.includes(p.id)) {
+          st.setSelection([p.id]);
+        }
+      }}
+      onDragStart={() => useEditor.getState().beginGesture()}
+      onDragMove={(e) => props.onDragMove(e.target)}
+      onDragEnd={() => useEditor.getState().endGesture()}
+    >
+      <Circle radius={RADIUS} fill={p.color} stroke={selected ? "#ffffff" : "#111827"} strokeWidth={selected ? 2.5 : 1} />
+      <Text text={p.label} x={-RADIUS} y={-5} width={RADIUS * 2} align="center" fontSize={9} fontStyle="bold" fill="#fff" listening={false} />
+    </Group>
+  );
+}

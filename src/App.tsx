@@ -1,3 +1,91 @@
+import { useEffect, useState } from "react";
+import { FieldCanvas } from "./components/FieldCanvas";
+import { PropertiesPanel } from "./components/PropertiesPanel";
+import { SetTimeline } from "./components/SetTimeline";
+import { Toolbar } from "./components/Toolbar";
+import { registerCloseGuard, setWindowTitle } from "./platform/files";
+import { newDocument, openDocument, saveDocument, setErrorReporter } from "./store/actions";
+import { selectIsDirty, useEditor } from "./store/editor";
+import { useUi } from "./store/ui";
+
+const isTyping = (t: EventTarget | null) =>
+  t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement;
+
 export default function App() {
-  return <div className="p-4">Drill Designer</div>;
+  const [error, setError] = useState<string | null>(null);
+  const dirty = useEditor(selectIsDirty);
+  const name = useEditor((s) => s.show.name);
+
+  useEffect(() => {
+    setErrorReporter(setError);
+  }, []);
+
+  useEffect(() => {
+    setWindowTitle(`${dirty ? "● " : ""}${name} — Drill Designer`).catch(() => {});
+  }, [dirty, name]);
+
+  useEffect(() => {
+    let off: (() => void) | undefined;
+    let cancelled = false;
+    registerCloseGuard(() => selectIsDirty(useEditor.getState())).then((fn) => {
+      if (cancelled) fn();
+      else off = fn;
+    });
+    return () => {
+      cancelled = true;
+      off?.();
+    };
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const mod = e.ctrlKey || e.metaKey;
+      const k = e.key.toLowerCase();
+      const ed = useEditor.getState();
+      if (mod && k === "s") {
+        e.preventDefault();
+        void saveDocument(e.shiftKey);
+      } else if (mod && k === "o") {
+        e.preventDefault();
+        void openDocument();
+      } else if (mod && k === "n") {
+        e.preventDefault();
+        void newDocument();
+      } else if (isTyping(e.target)) {
+        return; // biarkan undo/hapus native di input teks
+      } else if (mod && k === "z" && !e.shiftKey) {
+        e.preventDefault();
+        ed.undo();
+      } else if (mod && (k === "y" || (k === "z" && e.shiftKey))) {
+        e.preventDefault();
+        ed.redo();
+      } else if (e.key === "Delete" || e.key === "Backspace") {
+        ed.deleteSelected();
+      } else if (e.key === "Escape") {
+        useUi.getState().setTool("select");
+        ed.setSelection([]);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  return (
+    <div className="flex h-full flex-col">
+      <Toolbar />
+      {error && (
+        <div className="flex items-center justify-between bg-red-900/70 px-3 py-1 text-sm text-red-100">
+          <span>{error}</span>
+          <button onClick={() => setError(null)} className="px-2">✕</button>
+        </div>
+      )}
+      <div className="flex min-h-0 flex-1">
+        <main className="min-w-0 flex-1">
+          <FieldCanvas />
+        </main>
+        <PropertiesPanel />
+      </div>
+      <SetTimeline />
+    </div>
+  );
 }
