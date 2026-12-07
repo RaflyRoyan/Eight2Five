@@ -29,11 +29,11 @@ describe("horizontal (x)", () => {
     // — di antara garis (maks 4 step dari garis terdekat) —
     ["4.5 step dari 35 → lebih dekat 40", 45 + 4.5 * S, "3.5 steps outside 40 yard line (Side 1)"],
     // — sekitar 50: sisi ditentukan x —
-    ["1 step di sisi 1 dari 50", 60 - S, "1 step outside 50 yard line (Side 1)"], // AMBIGU
-    ["1 step di sisi 2 dari 50", 60 + S, "1 step outside 50 yard line (Side 2)"], // AMBIGU
+    ["1 step di sisi 1 dari 50", 60 - S, "1 step Side 1 of 50 yard line"],
+    ["1 step di sisi 2 dari 50", 60 + S, "1 step Side 2 of 50 yard line"],
     // — di antara garis tepat di tengah (4 step): simetris antar sisi —
-    ["tie 4 step Side 1 (x=47.5)", 47.5, "4 steps inside 35 yard line (Side 1)"], // AMBIGU
-    ["tie 4 step Side 2 (x=72.5)", 72.5, "4 steps inside 35 yard line (Side 2)"], // AMBIGU
+    ["tie 4 step Side 1 (x=47.5)", 47.5, "4 steps inside 35 yard line (Side 1)"], // keputusan DECISIONS.md
+    ["tie 4 step Side 2 (x=72.5)", 72.5, "4 steps inside 35 yard line (Side 2)"], // keputusan DECISIONS.md
     // — di luar garis gawang (end zone) / di luar lapangan —
     ["end zone kiri 8 step", 10 - 8 * S, "8 steps outside 0 yard line (Side 1)"],
     ["end zone kanan 8 step", 110 + 8 * S, "8 steps outside 0 yard line (Side 2)"],
@@ -83,5 +83,23 @@ describe("gabungan titik umum", () => {
     const n = toNotation({ x: 60, y: 160 / 6 });
     expect(n.x).toBe("On 50 yard line");
     expect(n.y).toMatch(/10\.5 steps/);
+  });
+});
+
+describe("opsi notasi: hash standard dan presisi", () => {
+  it("hash high school (53'4\" = 17.78 yd) dan NFL (70'9\" = 23.58 yd)", () => {
+    expect(toNotation({ x: 60, y: 160 / 9 }, "football", { hash: "highschool" }).y).toBe("On front hash");
+    expect(toNotation({ x: 60, y: 160 / 3 - 160 / 9 }, "football", { hash: "highschool" }).y).toBe("On back hash");
+    expect(toNotation({ x: 60, y: 70.75 / 3 }, "football", { hash: "nfl" }).y).toBe("On front hash");
+    // y=20 adalah front hash college, tapi bukan hash NFL
+    expect(toNotation({ x: 60, y: 20 }, "football", { hash: "nfl" }).y).toBe("6 steps in front of front hash");
+  });
+  it("default hash = college", () => {
+    expect(toNotation({ x: 60, y: 20 }).y).toBe(toNotation({ x: 60, y: 20 }, "football", { hash: "college" }).y);
+  });
+  it("presisi 1 step membulatkan ke step penuh", () => {
+    expect(toNotation({ x: 45 + 1.5 * S, y: 20 }, "football", { stepPrecision: 1 }).x).toBe("2 steps inside 35 yard line (Side 1)");
+    expect(toNotation({ x: 45 + 0.4 * S, y: 20 }, "football", { stepPrecision: 1 }).x).toBe("On 35 yard line (Side 1)");
+    expect(toNotation({ x: 45 + 1.5 * S, y: 20 }).x).toBe("1.5 steps inside 35 yard line (Side 1)");
   });
 });

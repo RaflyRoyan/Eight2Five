@@ -15,9 +15,24 @@ export const INDOOR: FieldSpec = { width: 30, height: 20 };
 /** x goal line kiri dan kanan pada lapangan football. */
 export const GOAL_LINE_LEFT = 10;
 export const GOAL_LINE_RIGHT = 110;
-/** Hash mark (standar college: 60 ft dari sideline). */
-export const FRONT_HASH_Y = 20;
-export const BACK_HASH_Y = FOOTBALL.height - 20;
+
+/** Standar hash mark. Jarak hash dari sideline terdekat dalam yard. */
+export type HashStandard = "college" | "highschool" | "nfl";
+export const HASH_FROM_SIDELINE: Record<HashStandard, number> = {
+  college: 60 / 3, // 60 ft
+  highschool: 160 / 9, // 53 ft 4 in
+  nfl: 70.75 / 3, // 70 ft 9 in
+};
+export const DEFAULT_HASH_STANDARD: HashStandard = "college";
+
+export function hashYards(standard: HashStandard = DEFAULT_HASH_STANDARD): { front: number; back: number } {
+  const d = HASH_FROM_SIDELINE[standard];
+  return { front: d, back: FOOTBALL.height - d };
+}
+
+/** Kompatibilitas: hash college. */
+export const FRONT_HASH_Y = hashYards("college").front;
+export const BACK_HASH_Y = hashYards("college").back;
 
 /** 8-to-5: 8 step per 5 yard. */
 export const STEPS_PER_5_YARDS = 8;
