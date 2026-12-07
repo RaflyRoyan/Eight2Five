@@ -39,3 +39,19 @@ describe("editor read-only saat playback", () => {
     expect(useEditor.getState().show.performers).toHaveLength(1);
   });
 });
+
+describe("patchShow", () => {
+  it("mengubah field show dengan satu entri undo dan bisa di-undo", () => {
+    const ed = useEditor.getState();
+    ed.patchShow({ hashStandard: "nfl" });
+    expect(useEditor.getState().show.hashStandard).toBe("nfl");
+    expect(useEditor.getState().past).toHaveLength(1);
+    useEditor.getState().undo();
+    expect(useEditor.getState().show.hashStandard).toBe("college");
+  });
+  it("diabaikan saat playback", () => {
+    usePlayback.setState({ status: "playing" });
+    useEditor.getState().patchShow({ hashStandard: "nfl" });
+    expect(useEditor.getState().show.hashStandard).toBe("college");
+  });
+});

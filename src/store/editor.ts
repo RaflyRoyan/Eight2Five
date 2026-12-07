@@ -20,7 +20,7 @@ const HISTORY_LIMIT = 200;
 /** Aksi yang mengubah dokumen: diabaikan saat playback berjalan/dijeda (editor read-only). */
 const MUTATING = [
   "undo", "redo", "beginGesture", "addPerformerAt", "moveSelected", "deleteSelected",
-  "addSet", "duplicateSet", "deleteSet", "renameSet", "setDuration", "renameShow",
+  "addSet", "duplicateSet", "deleteSet", "renameSet", "setDuration", "renameShow", "patchShow",
 ] as const;
 
 function lockMutations(actions: EditorState): EditorState {
@@ -69,6 +69,8 @@ interface EditorState {
   selectSet(id: string): void;
   setSelection(ids: string[]): void;
   renameShow(name: string): void;
+  /** Ubah field Show tingkat atas (audio, validation, tempoMap, ...) dengan satu entri undo. Tidak boleh mengubah performers/sets. */
+  patchShow(patch: Partial<Omit<Show, "performers" | "sets">>): void;
 }
 
 function pushHistory(s: EditorState, next: Show): Partial<EditorState> {
@@ -174,6 +176,7 @@ export const useEditor = create<EditorState>((set) => lockMutations({
   selectSet: (id) => set({ currentSetId: id }),
   setSelection: (ids) => set({ selection: ids }),
   renameShow: (name) => set((s) => pushHistory(s, { ...s.show, name })),
+  patchShow: (patch) => set((s) => pushHistory(s, { ...s.show, ...patch })),
 }));
 
 /** Setelah undo/redo: pastikan set aktif & seleksi masih valid. */
