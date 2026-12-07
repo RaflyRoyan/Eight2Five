@@ -32,7 +32,11 @@ function yardLineLabel(k: number): number {
 }
 
 function horizontalFootball(x: number): string {
-  const k = Math.min(20, Math.max(0, Math.round((x - GOAL_LINE_LEFT) / 5)));
+  const q = (x - GOAL_LINE_LEFT) / 5;
+  // Tepat di tengah dua yard line: pilih garis yang lebih dekat ke goal line (simetris untuk Side 1 & 2).
+  const isTie = Math.abs(q - Math.floor(q) - 0.5) < 1e-9;
+  const kRaw = isTie ? (x < CENTER_X ? Math.floor(q) : Math.ceil(q)) : Math.round(q);
+  const k = Math.min(20, Math.max(0, kRaw));
   const lineX = GOAL_LINE_LEFT + k * 5;
   const label = yardLineLabel(k);
   const side = x < CENTER_X || (x === CENTER_X && k < 10) ? 1 : 2;
