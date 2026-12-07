@@ -4,4 +4,5 @@
  *   import "./playback";
  *   import "./editor-tools";
  */
+import "./export-pdf";
 export {};
