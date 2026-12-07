@@ -8,6 +8,7 @@ import { usePlayback } from "../store/slots/playback";
 import { useUi } from "../store/ui";
 import { useRegistry } from "../features/registry";
 import { GridLayer } from "./GridLayer";
+import { PropsLayer } from "./PropsLayer";
 import { FieldLayer } from "./FieldLayer";
 import { PERFORMER_RADIUS, PerformerNode, performerNodeId } from "./PerformerNode";
 
@@ -226,6 +227,7 @@ export function FieldCanvas() {
             return <Circle key={p.id} x={q.x} y={q.y} radius={PERFORMER_RADIUS} stroke={p.color} strokeWidth={2} dash={[3, 2]} />;
           })}
         </Layer>
+        <PropsLayer />
         <Layer visible={!locked}>
           {performers.map((p) => (
             <PerformerNode

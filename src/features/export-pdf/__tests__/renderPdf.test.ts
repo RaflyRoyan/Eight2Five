@@ -1,4 +1,5 @@
 /// <reference types="node" />
+import { addProp, moveProp } from "../../../core/props";
 import { presetField } from "../../../core/field";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -96,5 +97,21 @@ describe("helper", () => {
   it("parseColor menerima #rgb/#rrggbb dan fallback", () => {
     expect(parseColor("#fff")).toEqual(parseColor("#ffffff"));
     expect(() => parseColor("bogus")).not.toThrow();
+  });
+});
+
+describe("renderPdf dengan lapangan kustom, garis panduan, grid, dan properti", () => {
+  it("menghasilkan PDF valid (polygon via drawSvgPath, rotasi, area tim)", async () => {
+    let show = demoShow(6, 2);
+    show = { ...show, field: { ...presetField("custom"), width: 60, height: 40, teamArea: { x: 10, y: 5, width: 40, height: 30 }, guides: { count: 3, spacing: 5 } } };
+    show = { ...show, sets: show.sets.map((s) => ({ ...s, positions: Object.fromEntries(Object.entries(s.positions).map(([k, p]) => [k, { x: 12 + (p.x % 30), y: 8 + (p.y % 20) }])) })) };
+    show = moveProp(addProp(addProp(show, "s0", show.field, "rect", "r"), "s0", show.field, "circle", "c"), "s1", "r", { rotation: 30 });
+    const plan = createExportPlan(show, { ...base, kind: "drill-chart", showGrid: true });
+    const bytes = await renderPdf(plan, { yieldToUi: async () => {} });
+    expect(header(bytes)).toBe("%PDF-");
+    expect((await PDFDocument.load(bytes)).getPageCount()).toBe(2);
+    const polys = plan.getPage(0).items.filter((x) => x.kind === "polygon");
+    expect(polys).toHaveLength(1);
+    expect(plan.getPage(0).items.some((x) => x.tag === "guide")).toBe(true);
   });
 });

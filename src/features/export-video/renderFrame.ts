@@ -17,6 +17,7 @@ import {
 import { gridLines, type GridLevel } from "../../core/grid";
 import { fieldBounds } from "../../core/field";
 import { guideLines } from "../../core/guides";
+import { propCorners, propSize } from "../../core/props";
 import type { FrameRenderer } from "./ports";
 
 /** Subset CanvasRenderingContext2D yang dipakai renderer. */
@@ -24,6 +25,7 @@ export interface Ctx2D {
   fillStyle: unknown;
   strokeStyle: unknown;
   lineWidth: number;
+  globalAlpha: number;
   font: string;
   textAlign: string;
   textBaseline: string;
@@ -32,6 +34,7 @@ export interface Ctx2D {
   beginPath(): void;
   moveTo(x: number, y: number): void;
   lineTo(x: number, y: number): void;
+  closePath(): void;
   stroke(): void;
   arc(x: number, y: number, r: number, a0: number, a1: number): void;
   fill(): void;
@@ -198,6 +201,41 @@ export function createFrameRenderer(init: RendererInit): FrameRenderer {
     render(frame) {
       const scene = sceneForFrame(show, tempo, plan, frame);
       ctx.drawImage(bg.canvas, 0, 0);
+
+      // Properti (di bawah performer): poligon berotasi atau lingkaran, transparan.
+      for (const prop of show.props) {
+        const at = scene.props[prop.id];
+        if (!at) continue;
+        const col = safeColor(prop.color, "#7c6fd0");
+        ctx.fillStyle = col;
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        if (prop.shape === "circle") {
+          const c = yardToPixel(layout, at);
+          ctx.arc(c.x, c.y, (propSize(prop).width / 2) * layout.scale, 0, Math.PI * 2);
+        } else {
+          propCorners(prop, at).map((q) => yardToPixel(layout, q)).forEach((q, i) => (i === 0 ? ctx.moveTo(q.x, q.y) : ctx.lineTo(q.x, q.y)));
+          ctx.closePath();
+        }
+        ctx.globalAlpha = 0.4;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.stroke();
+      }
+      if (options.showLabels) {
+        ctx.font = `bold ${labelPx}px ${FONT}`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = C.label;
+        for (const prop of show.props) {
+          const at = scene.props[prop.id];
+          if (at) {
+            const c = yardToPixel(layout, at);
+            ctx.fillText(prop.label, c.x, c.y);
+          }
+        }
+      }
 
       // Performer (urut show.performers; yang tanpa posisi dilewati).
       ctx.lineWidth = Math.max(1, radius * 0.18);

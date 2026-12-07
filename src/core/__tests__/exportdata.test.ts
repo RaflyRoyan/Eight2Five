@@ -16,6 +16,7 @@ import {
   validateExportOptions,
   yardToPage,
 } from "../export-data";
+import { addProp } from "../props";
 import { toNotation } from "../notation";
 
 const opts = (o: Partial<ExportOptions> = {}): ExportOptions => ({ kind: "dot-book", paper: "A4", showGhost: false, stepPrecision: 0.5, ...o });
@@ -301,5 +302,26 @@ describe("grid di drill chart", () => {
   it("grid digambar sebelum garis yard (di bawahnya)", () => {
     const items = createExportPlan(show, opts({ kind: "drill-chart", showGrid: true })).getPage(0).items;
     expect(items.findIndex((x) => x.tag === "grid")).toBeLessThan(items.findIndex((x) => x.tag === "yardline"));
+  });
+});
+
+describe("properti di drill chart", () => {
+  const base = mkShow([{ pos: { p1: { x: 20, y: 10 } } }, { pos: { p1: { x: 30, y: 12 } } }]);
+  const withProps = (): Show => {
+    let s = addProp(base, base.sets[0].id, "football", "rect", "r1");
+    s = addProp(s, s.sets[1].id, "football", "circle", "c1");
+    return s;
+  };
+  const items = (s: Show, i: number) => createExportPlan(s, opts({ kind: "drill-chart" })).getPage(i).items;
+  it("hanya properti yang ditaruh di set itu; rect = polygon 4 titik, lingkaran = circle", () => {
+    const s = withProps();
+    const p0 = items(s, 0).filter((x) => x.tag === "prop");
+    const p1 = items(s, 1).filter((x) => x.tag === "prop");
+    expect(p0.map((x) => x.kind)).toEqual(["polygon"]); // c1 baru muncul di set 2
+    expect(p1.map((x) => x.kind).sort()).toEqual(["circle", "polygon"]);
+    expect(p0[0].kind === "polygon" && p0[0].points).toHaveLength(4);
+  });
+  it("show tanpa properti: tidak ada item properti", () => {
+    expect(items(base, 0).some((x) => x.tag === "prop" || x.tag === "prop-label")).toBe(false);
   });
 });

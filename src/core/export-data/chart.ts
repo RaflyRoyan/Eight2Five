@@ -1,6 +1,7 @@
 import type { PaperSize } from "../contracts";
 import { FOOTBALL, GOAL_LINE_LEFT, fieldBounds, fieldKind, getFieldSpec, hashYards, type FieldRef } from "../field";
 import { guideLines } from "../guides";
+import { propCorners, propSize } from "../props";
 import type { DrillSet, HashStandard, Performer, Point, Show } from "../model";
 import { gridLines, type GridLevel } from "../grid";
 import { PAGE_MARGIN, PAPER_POINTS, type PageModel, type Primitive } from "./pageModel";
@@ -146,6 +147,22 @@ export interface DrillChartContext {
   performers: Performer[];
 }
 
+/** Properti pada set ini: poligon (persegi panjang/persegi, berotasi) atau lingkaran, dengan label. Tag "prop" / "prop-label". */
+function drawProps(items: Primitive[], l: FieldLayout, show: Show, set: DrillSet): void {
+  for (const prop of show.props) {
+    const at = set.propPlacements?.[prop.id];
+    if (!at) continue;
+    const col = safeColor(prop.color, "#7c6fd0");
+    const c = yardToPage(l, at);
+    if (prop.shape === "circle") {
+      items.push({ kind: "circle", cx: c.x, cy: c.y, r: (propSize(prop).width / 2) * l.scale, fill: col, stroke: col, strokeWidth: 0.8, opacity: 0.4, tag: "prop" });
+    } else {
+      items.push({ kind: "polygon", points: propCorners(prop, at).map((q) => yardToPage(l, q)), fill: col, stroke: col, strokeWidth: 0.8, opacity: 0.4, tag: "prop" });
+    }
+    items.push({ kind: "text", x: c.x, y: c.y + 2, text: prop.label, size: 6, bold: true, align: "center", color: C.text, tag: "prop-label" });
+  }
+}
+
 /** Satu halaman drill chart untuk set `setIndex`. */
 export function buildDrillChartPage(ctx: DrillChartContext, setIndex: number): PageModel {
   const { show } = ctx;
@@ -166,6 +183,8 @@ export function buildDrillChartPage(ctx: DrillChartContext, setIndex: number): P
   });
   items.push({ kind: "text", x: l.pageW - PAGE_MARGIN, y: PAGE_MARGIN + 14, text: "Drill Chart", size: 10, align: "right", color: C.muted });
   drawField(items, l, show.field, show.hashStandard, ctx.showGrid);
+
+  drawProps(items, l, show, set);
 
   const r = Math.min(4, Math.max(2, l.scale * 0.45));
   const prev = setIndex > 0 ? show.sets[setIndex - 1] : null;

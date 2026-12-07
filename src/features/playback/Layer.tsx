@@ -2,6 +2,8 @@ import type Konva from "konva";
 import { useEffect, useRef } from "react";
 import { Circle, Group, Layer, Text } from "react-konva";
 import type { Positions } from "../../core/model";
+import { propsAt } from "../../core/props";
+import { PropShapeNode } from "../../components/PropShapeNode";
 import { PERFORMER_RADIUS } from "../../components/PerformerNode";
 import { yardToPx } from "../../render/coords";
 import { useEditor } from "../../store/editor";
@@ -16,16 +18,31 @@ import { getPlaybackController } from "./controller";
 export function PlaybackLayer() {
   const active = usePlayback((s) => s.status !== "stopped");
   const performers = useEditor((s) => s.show.performers);
+  const props = useEditor((s) => s.show.props);
   const fieldType = useEditor((s) => s.show.field);
   const layerRef = useRef<Konva.Layer>(null);
   const nodes = useRef(new Map<string, Konva.Group>());
+  const propNodes = useRef(new Map<string, Konva.Group>());
 
   useEffect(() => {
     if (!active) return;
     const controller = getPlaybackController();
-    const apply = (positions: Positions) => {
+    const apply = (positions: Positions, count: number) => {
       const layer = layerRef.current;
       if (!layer) return;
+      const placed = propsAt(useEditor.getState().show, count);
+      for (const pr of props) {
+        const node = propNodes.current.get(pr.id);
+        if (!node) continue;
+        const at = placed[pr.id];
+        if (!at) {
+          node.visible(false);
+          continue;
+        }
+        node.visible(true);
+        node.position(yardToPx(at, fieldType));
+        node.rotation(-at.rotation);
+      }
       for (const p of performers) {
         const node = nodes.current.get(p.id);
         if (!node) continue;
@@ -43,10 +60,22 @@ export function PlaybackLayer() {
     const off = controller.subscribe(apply);
     controller.emitFrame();
     return off;
-  }, [active, performers, fieldType]);
+  }, [active, performers, props, fieldType]);
 
   return (
     <Layer ref={layerRef} listening={false} visible={active}>
+      {props.map((pr) => (
+        <Group
+          key={pr.id}
+          visible={false}
+          ref={(n) => {
+            if (n) propNodes.current.set(pr.id, n);
+            else propNodes.current.delete(pr.id);
+          }}
+        >
+          <PropShapeNode prop={pr} />
+        </Group>
+      ))}
       {performers.map((p) => (
         <Group
           key={p.id}

@@ -6,6 +6,9 @@ interface UiState {
   tool: Tool;
   setTool(t: Tool): void;
   /** Grid 8-to-5 sebagai alat bantu tampilan (tidak disimpan di .drill). Default on. */
+  /** Properti yang dipilih (panel Properti). */
+  selectedPropId: string | null;
+  selectProp(id: string | null): void;
   grid: boolean;
   toggleGrid(): void;
   /** Naikkan nilai ini untuk meminta kanvas fit-to-view. */
@@ -18,6 +21,8 @@ interface UiState {
 export const useUi = create<UiState>((set) => ({
   tool: "select",
   setTool: (tool) => set({ tool }),
+  selectedPropId: null,
+  selectProp: (selectedPropId) => set({ selectedPropId }),
   grid: true,
   toggleGrid: () => set((s) => ({ grid: !s.grid })),
   fitRequest: 0,

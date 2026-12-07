@@ -52,6 +52,7 @@ src-tauri/         sisi Rust tipis: window + plugin dialog/fs + capabilities
 - Musik, waveform, offset, sinkron audio: `docs/packages/audio.md`
 - Validasi (tabrakan, ukuran langkah, keluar lapangan, jalur menyilang): `docs/packages/validation.md`
 - Export video MP4 (WebCodecs): `docs/packages/export-video.md`
+- Lapangan kustom, area tim, garis panduan A/B/C, properti panggung, grid: `docs/packages/field-props.md`
 
 ## Dokumen proyek
 

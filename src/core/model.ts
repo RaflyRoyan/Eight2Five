@@ -33,13 +33,14 @@ export interface FieldConfig {
 }
 
 /** Properti panggung (v3): objek yang bisa berpindah antar set. */
-export type PropShape = "rect" | "circle";
+/** Persegi panjang, persegi (height = width), atau lingkaran (width = diameter). */
+export type PropShape = "rect" | "square" | "circle";
 
 export interface Prop {
   id: string;
   label: string;
   shape: PropShape;
-  /** Yard. Lingkaran: width = diameter, height diabaikan. */
+  /** Yard. Persegi dan lingkaran: height mengikuti width. */
   width: number;
   height: number;
   color: string;

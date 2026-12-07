@@ -7,3 +7,4 @@ export * from "./ops";
 export * from "./grid";
 export * from "./guides";
 export * from "./fieldCheck";
+export * from "./props";

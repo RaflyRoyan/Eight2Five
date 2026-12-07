@@ -16,7 +16,9 @@ export type RectPrimitive = Common & { kind: "rect"; x: number; y: number; w: nu
 export type CirclePrimitive = Common & { kind: "circle"; cx: number; cy: number; r: number; fill?: string; stroke?: string; strokeWidth?: number };
 /** `y` = garis dasar (baseline) teks. */
 export type TextPrimitive = Common & { kind: "text"; x: number; y: number; text: string; size: number; bold?: boolean; align?: Align; color: string };
-export type Primitive = LinePrimitive | RectPrimitive | CirclePrimitive | TextPrimitive;
+/** Poligon tertutup (titik halaman, origin kiri-atas). */
+export type PolygonPrimitive = Common & { kind: "polygon"; points: Array<{ x: number; y: number }>; fill?: string; stroke?: string; strokeWidth?: number };
+export type Primitive = LinePrimitive | RectPrimitive | CirclePrimitive | TextPrimitive | PolygonPrimitive;
 
 export type PageKind = "drill-chart" | "dot-book" | "notice";
 

@@ -108,6 +108,12 @@ function assertShow(s: unknown): asserts s is Show {
   }
   if (!Array.isArray(s.performers)) throw new Error("Format file tidak valid: performers");
   if (!Array.isArray(s.props)) throw new Error("Format file tidak valid: props");
+  for (const p of s.props) {
+    const okSize = (v: unknown) => typeof v === "number" && Number.isFinite(v) && v > 0;
+    if (!isObject(p) || typeof p.id !== "string" || typeof p.label !== "string" || typeof p.color !== "string" || !["rect", "square", "circle"].includes(p.shape as string) || !okSize(p.width) || !okSize(p.height)) {
+      throw new Error("Format file tidak valid: props (properti)");
+    }
+  }
   if (!Array.isArray(s.sets) || s.sets.length === 0) throw new Error("Format file tidak valid: sets");
   for (const p of s.performers) {
     if (!isObject(p) || typeof p.id !== "string" || typeof p.label !== "string" || typeof p.color !== "string") {
@@ -120,6 +126,12 @@ function assertShow(s: unknown): asserts s is Show {
     }
     if (!Number.isFinite(set.startCount) || !Number.isFinite(set.durationCounts)) {
       throw new Error("Format file tidak valid: startCount/durationCounts set");
+    }
+    if (set.propPlacements !== undefined) {
+      if (!isObject(set.propPlacements)) throw new Error("Format file tidak valid: propPlacements");
+      for (const pl of Object.values(set.propPlacements)) {
+        if (!isObject(pl) || !Number.isFinite(pl.x) || !Number.isFinite(pl.y) || !Number.isFinite(pl.rotation)) throw new Error("Format file tidak valid: propPlacements bukan angka");
+      }
     }
     for (const pt of Object.values(set.positions)) {
       if (!isObject(pt) || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) {

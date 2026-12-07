@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createFramePlan, computeVideoLayout, yardToPixel } from "../../../core/video";
 import { createFrameRenderer, type CanvasHandle, type Ctx2D } from "../renderFrame";
+import { addProp } from "../../../core/props";
 import { twoSetShow } from "./fakes";
 
 interface Call {
@@ -116,5 +117,27 @@ describe("grid di video", () => {
     const grid = build({ showLabels: true, showCounts: true, showSetName: true, showGrid: true });
     expect(count(grid.bg.calls, "stroke") - count(base.bg.calls, "stroke")).toBe(191 + 85);
     expect(count(grid.bg.calls, "strokeRect")).toBe(1);
+  });
+});
+
+describe("properti di video", () => {
+  it("properti digambar tiap frame (lingkaran = arc; persegi panjang = closePath), di bawah performer", () => {
+    const { show, plan } = twoSetShow();
+    let s = addProp(show, show.sets[0].id, show.field, "rect", "r1");
+    s = addProp(s, s.sets[0].id, s.field, "circle", "c1");
+    const made: Array<ReturnType<typeof fakeCanvas>> = [];
+    const r = createFrameRenderer({
+      show: s, plan, options: { showLabels: false, showCounts: false, showSetName: false }, width: 1280, height: 720,
+      createCanvas: () => (made.push(fakeCanvas()), made.at(-1)!),
+    });
+    r.render(0);
+    const main = made[0];
+    expect(count(main.calls, "closePath")).toBe(1);
+    const arcs = main.calls.filter((c) => c.fn === "arc").length;
+    expect(arcs).toBe(1 + s.performers.length); // 1 properti lingkaran + performer
+    const firstFill = main.calls.findIndex((c) => c.fn === "fill");
+    const firstPerformerArc = main.calls.findIndex((c, i) => c.fn === "arc" && i > firstFill);
+    expect(firstFill).toBeGreaterThanOrEqual(0);
+    expect(firstPerformerArc).toBeGreaterThan(firstFill);
   });
 });

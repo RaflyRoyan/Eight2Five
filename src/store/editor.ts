@@ -8,8 +8,16 @@ import {
   duplicateSet as opDuplicateSet,
   movePerformers as opMovePerformers,
   updateSet as opUpdateSet,
+  addProp as opAddProp,
+  deleteProp as opDeleteProp,
+  moveProp as opMoveProp,
+  updateProp as opUpdateProp,
+  newId,
   type DrillSet,
   type Point,
+  type Prop,
+  type PropPlacement,
+  type PropShape,
   type Show,
 } from "../core";
 
@@ -21,6 +29,7 @@ const HISTORY_LIMIT = 200;
 const MUTATING = [
   "undo", "redo", "beginGesture", "addPerformerAt", "moveSelected", "deleteSelected",
   "addSet", "duplicateSet", "deleteSet", "renameSet", "setDuration", "renameShow", "patchShow",
+  "addProp", "updateProp", "moveProp", "deleteProp",
 ] as const;
 
 function lockMutations(actions: EditorState): EditorState {
@@ -70,7 +79,14 @@ interface EditorState {
   setSelection(ids: string[]): void;
   renameShow(name: string): void;
   /** Ubah field Show tingkat atas (audio, validation, tempoMap, ...) dengan satu entri undo. Tidak boleh mengubah performers/sets. */
-  patchShow(patch: Partial<Omit<Show, "performers" | "sets">>): void;
+  patchShow(patch: Partial<Omit<Show, "performers" | "sets" | "props">>): void;
+  // properti panggung (D37)
+  /** Tambah properti di tengah area kerja pada set aktif (dan sesudahnya); mengembalikan id-nya. */
+  addProp(shape: PropShape): string | null;
+  updateProp(id: string, patch: Partial<Omit<Prop, "id">>): void;
+  /** Pindah/putar properti pada set aktif (satu entri undo). */
+  moveProp(id: string, patch: Partial<PropPlacement>): void;
+  deleteProp(id: string): void;
 }
 
 function pushHistory(s: EditorState, next: Show): Partial<EditorState> {
@@ -176,6 +192,15 @@ export const useEditor = create<EditorState>((set) => lockMutations({
   selectSet: (id) => set({ currentSetId: id }),
   setSelection: (ids) => set({ selection: ids }),
   renameShow: (name) => set((s) => pushHistory(s, { ...s.show, name })),
+  addProp: (shape) => {
+    const id = newId("prop");
+    set((s) => pushHistory(s, opAddProp(s.show, s.currentSetId, s.show.field, shape, id)));
+    return id;
+  },
+  updateProp: (id, patch) => set((s) => pushHistory(s, opUpdateProp(s.show, id, patch))),
+  moveProp: (id, patch) => set((s) => pushHistory(s, opMoveProp(s.show, s.currentSetId, id, patch))),
+  deleteProp: (id) => set((s) => pushHistory(s, opDeleteProp(s.show, id))),
+
   patchShow: (patch) => set((s) => pushHistory(s, { ...s.show, ...patch })),
 }));
 

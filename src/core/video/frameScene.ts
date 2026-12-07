@@ -1,5 +1,6 @@
 import type { TempoMap } from "../contracts";
-import type { Positions, Show } from "../model";
+import type { Positions, PropPlacement, Show } from "../model";
+import { propsAt } from "../props";
 import { positionAt, sortedSets } from "../playback";
 import { displayCount, formatBarBeat, type TempoGrid } from "../tempo";
 import type { VideoFramePlan } from "./framePlan";
@@ -21,6 +22,8 @@ export interface FrameScene {
   /** Count absolut 0-based (bisa pecahan), dijepit ke [0, endCount]. */
   count: number;
   positions: Positions;
+  /** Penempatan properti pada frame ini (id -> posisi + rotasi). */
+  props: Record<string, PropPlacement>;
   overlay: FrameOverlay;
 }
 
@@ -51,5 +54,5 @@ export function overlayAt(show: Show, tempo: TempoGrid, count: number, endCount:
 export function sceneForFrame(show: Show, tempo: TempoGrid & TempoMap, plan: VideoFramePlan, frame: number): FrameScene {
   const seconds = plan.timeOfFrame(frame);
   const count = Math.min(plan.endCount, Math.max(0, tempo.secondsToCount(seconds)));
-  return { frame, seconds, count, positions: positionAt(show, count), overlay: overlayAt(show, tempo, count, plan.endCount) };
+  return { frame, seconds, count, positions: positionAt(show, count), props: propsAt(show, count), overlay: overlayAt(show, tempo, count, plan.endCount) };
 }

@@ -70,6 +70,7 @@ function insertSetAfter(show: Show, afterId: string, id: string, isDuplicate: bo
     startCount: 0,
     durationCounts: src.durationCounts,
     positions: Object.fromEntries(Object.entries(src.positions).map(([k, p]) => [k, { ...p }])),
+    propPlacements: Object.fromEntries(Object.entries(src.propPlacements ?? {}).map(([k, p]) => [k, { ...p }])),
   };
   const sets = [...show.sets.slice(0, idx + 1), copy, ...show.sets.slice(idx + 1)];
   return { ...show, sets: recount(sets) };

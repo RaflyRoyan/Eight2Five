@@ -69,6 +69,21 @@ function drawPrimitive(page: PDFPage, h: number, p: Primitive, fonts: Fonts): vo
         borderOpacity: p.opacity,
       });
       break;
+    case "polygon": {
+      if (p.points.length < 3) break;
+      // SVG path memakai y ke bawah dari titik (0, h): sama dengan sistem koordinat model halaman.
+      const d = p.points.map((q, i) => `${i === 0 ? "M" : "L"} ${q.x} ${q.y}`).join(" ") + " Z";
+      page.drawSvgPath(d, {
+        x: 0,
+        y: h,
+        color: p.fill ? parseColor(p.fill) : undefined,
+        borderColor: p.stroke ? parseColor(p.stroke) : undefined,
+        borderWidth: p.stroke ? (p.strokeWidth ?? 1) : 0,
+        opacity: p.opacity,
+        borderOpacity: p.opacity,
+      });
+      break;
+    }
     case "circle":
       page.drawCircle({
         x: p.cx,
