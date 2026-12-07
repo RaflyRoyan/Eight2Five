@@ -121,6 +121,10 @@ describe("blok", () => {
     const one = makePositions(1);
     expect(blockShape(one.positions, { ids: one.ids, a: { x: 0, y: 0 }, b: { x: 8, y: 8 }, rows: 1, cols: 1 }).p0).toEqual({ x: 4, y: 4 });
   });
+  it("kotak tanpa luas tidak mengubah apa pun", () => {
+    const { positions, ids } = makePositions(4);
+    expect(blockShape(positions, { ids, a: { x: 3, y: 3 }, b: { x: 3, y: 3 }, rows: 2, cols: 2 })).toEqual(positions);
+  });
   it("sudut terbalik tetap valid; cols/rows tak valid dipaksa >= 1", () => {
     const { positions, ids } = makePositions(3);
     const r = blockShape(positions, { ids, a: { x: 10, y: 10 }, b: { x: 0, y: 0 }, rows: 0, cols: 0 });

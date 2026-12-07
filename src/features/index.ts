@@ -4,4 +4,6 @@
  *   import "./playback";
  *   import "./editor-tools";
  */
+import "./editor-tools";
+import "./formation-library";
 export {};

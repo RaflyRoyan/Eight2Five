@@ -77,7 +77,7 @@ export function blockDimensions(n: number, rows: number, cols: number): { rows: 
  */
 export const blockShape: ShapeOperation<BlockParams> = (positions, { ids, a, b, rows, cols }) => {
   const n = count(positions, ids);
-  if (n === 0) return clonePositions(positions);
+  if (n === 0 || (a.x === b.x && a.y === b.y)) return clonePositions(positions); // kotak tanpa luas: jangan menumpuk
   const d = blockDimensions(n, rows, cols);
   const pts: Point[] = [];
   for (let i = 0; i < n; i++) {
