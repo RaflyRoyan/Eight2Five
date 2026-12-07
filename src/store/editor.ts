@@ -13,7 +13,27 @@ import {
   type Show,
 } from "../core";
 
+import { isEditingLocked } from "./slots/playback";
+
 const HISTORY_LIMIT = 200;
+
+/** Aksi yang mengubah dokumen: diabaikan saat playback berjalan/dijeda (editor read-only). */
+const MUTATING = [
+  "undo", "redo", "beginGesture", "addPerformerAt", "moveSelected", "deleteSelected",
+  "addSet", "duplicateSet", "deleteSet", "renameSet", "setDuration", "renameShow",
+] as const;
+
+function lockMutations(actions: EditorState): EditorState {
+  const out = { ...actions } as Record<string, unknown>;
+  for (const name of MUTATING) {
+    const fn = out[name] as (...a: unknown[]) => void;
+    out[name] = (...a: unknown[]) => {
+      if (isEditingLocked()) return;
+      fn(...a);
+    };
+  }
+  return out as unknown as EditorState;
+}
 
 interface EditorState {
   show: Show;
@@ -71,7 +91,7 @@ function fresh(show: Show, path: string | null): Partial<EditorState> {
 
 const initial = createEmptyShow();
 
-export const useEditor = create<EditorState>((set) => ({
+export const useEditor = create<EditorState>((set) => lockMutations({
   show: initial,
   savedShow: initial,
   filePath: null,

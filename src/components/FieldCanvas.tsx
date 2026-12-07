@@ -4,6 +4,7 @@ import { Circle, Layer, Rect, Stage } from "react-konva";
 import type { Point } from "../core";
 import { PX_PER_YARD, fieldPixelSize, pxToYard, yardToPx } from "../render/coords";
 import { selectCurrentSet, useEditor } from "../store/editor";
+import { usePlayback } from "../store/slots/playback";
 import { useUi } from "../store/ui";
 import { FieldLayer } from "./FieldLayer";
 import { PERFORMER_RADIUS, PerformerNode, performerNodeId } from "./PerformerNode";
@@ -30,6 +31,7 @@ export function FieldCanvas() {
   const current = useEditor(selectCurrentSet);
   const selection = useEditor((s) => s.selection);
   const tool = useUi((s) => s.tool);
+  const locked = usePlayback((s) => s.status !== "stopped");
   const fitRequest = useUi((s) => s.fitRequest);
   const zoomRequest = useUi((s) => s.zoomRequest);
 
@@ -228,6 +230,7 @@ export function FieldCanvas() {
               x={yardToPx(current.positions[p.id], ft).x}
               y={yardToPx(current.positions[p.id], ft).y}
               selected={selectedSet.has(p.id)}
+              draggable={!locked}
               onDragStart={onPerfDragStart}
               onDragMove={onPerfDragMove}
               onDragEnd={onPerfDragEnd}

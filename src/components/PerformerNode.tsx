@@ -13,6 +13,7 @@ export interface PerformerNodeProps {
   x: number;
   y: number;
   selected: boolean;
+  draggable: boolean;
   onDragStart: (id: string, node: Konva.Node) => void;
   onDragMove: (id: string, node: Konva.Node) => void;
   onDragEnd: (id: string, node: Konva.Node) => void;
@@ -25,7 +26,7 @@ export const PerformerNode = memo(function PerformerNode(p: PerformerNodeProps) 
       id={performerNodeId(p.id)}
       x={p.x}
       y={p.y}
-      draggable
+      draggable={p.draggable}
       onMouseDown={(e) => {
         if (e.evt.button !== 0) return;
         e.cancelBubble = true;
