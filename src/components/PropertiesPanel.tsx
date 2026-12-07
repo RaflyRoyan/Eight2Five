@@ -2,7 +2,7 @@ import { formatNotation, toNotation } from "../core";
 import { useRegistry } from "../features/registry";
 import { selectCurrentSet, useEditor } from "../store/editor";
 
-const input = "w-full rounded border border-gray-600 bg-gray-900 px-2 py-1 text-sm";
+const input = "mt-1 w-full select-text rounded-md border border-gray-600 bg-gray-900 px-2 py-1.5 text-sm text-gray-100";
 
 export function PropertiesPanel() {
   const show = useEditor((s) => s.show);
@@ -14,9 +14,9 @@ export function PropertiesPanel() {
   const selected = show.performers.filter((p) => selection.includes(p.id) && set.positions[p.id]);
 
   return (
-    <aside className="w-72 shrink-0 space-y-4 overflow-y-auto border-l border-gray-700 bg-gray-800 p-3 text-sm">
+    <aside className="w-72 shrink-0 space-y-5 overflow-y-auto border-l border-gray-700 bg-gray-800 p-3 text-sm">
       <section className="space-y-2">
-        <h3 className="font-semibold text-gray-300">Show</h3>
+        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Show</h3>
         <label className="block text-xs text-gray-400">
           Nama
           <input className={input} value={show.name} onChange={(e) => renameShow(e.target.value)} />
@@ -27,7 +27,7 @@ export function PropertiesPanel() {
       </section>
 
       <section className="space-y-2">
-        <h3 className="font-semibold text-gray-300">Set</h3>
+        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Set</h3>
         <label className="block text-xs text-gray-400">
           Nama set
           <input className={input} value={set.name} onChange={(e) => renameSet(set.id, e.target.value)} />
@@ -45,7 +45,7 @@ export function PropertiesPanel() {
       </section>
 
       <section className="space-y-2">
-        <h3 className="font-semibold text-gray-300">Seleksi ({selected.length})</h3>
+        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Seleksi ({selected.length})</h3>
         {selected.length === 0 && <p className="text-xs text-gray-500">Belum ada performer terpilih.</p>}
         {selected.slice(0, 20).map((p) => {
           const pos = set.positions[p.id];

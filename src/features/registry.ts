@@ -11,8 +11,27 @@ interface Base {
   order: number;
 }
 
-/** Tombol/kontrol di toolbar atas (setelah tombol bawaan). */
-export interface ToolbarItem extends Base {
+/** Menu di bar atas. */
+export type MenuId = "file" | "edit" | "view";
+export const MENU_LABELS: Record<MenuId, string> = { file: "Berkas", edit: "Edit", view: "Tampilan" };
+/** Satu baris di dropdown menu bar atas. */
+export interface MenuItem extends Base {
+  menu: MenuId;
+  label: string;
+  /** Teks pintasan, hanya tampilan (mis. "Ctrl+S"). */
+  shortcut?: string;
+  /** Garis pemisah di atas baris ini. */
+  separatorBefore?: boolean;
+  /** Hook reaktif; true = baris nonaktif. */
+  useDisabled?: () => boolean;
+  run(): void;
+}
+/** Kontrol di rail alat kiri (setelah Pilih / + Performer). */
+export interface ToolRailItem extends Base {
+  component: ComponentType;
+}
+/** Kontrol di bar transport (di atas panel bawah). */
+export interface TransportItem extends Base {
   component: ComponentType;
 }
 /** Tab di panel bawah (di samping "Set"). */
@@ -34,7 +53,9 @@ export interface CanvasOverlay extends Base {
 }
 
 interface RegistryState {
-  toolbarItems: ToolbarItem[];
+  menuItems: MenuItem[];
+  toolRailItems: ToolRailItem[];
+  transportItems: TransportItem[];
   bottomTabs: BottomTab[];
   sidePanels: SidePanel[];
   canvasLayers: CanvasLayer[];
@@ -42,7 +63,9 @@ interface RegistryState {
 }
 
 export const useRegistry = create<RegistryState>(() => ({
-  toolbarItems: [],
+  menuItems: [],
+  toolRailItems: [],
+  transportItems: [],
   bottomTabs: [],
   sidePanels: [],
   canvasLayers: [],
@@ -58,7 +81,9 @@ function add<K extends Key>(key: K, item: RegistryState[K][number]) {
   });
 }
 
-export const registerToolbarItem = (i: ToolbarItem) => add("toolbarItems", i);
+export const registerMenuItem = (i: MenuItem) => add("menuItems", i);
+export const registerToolRailItem = (i: ToolRailItem) => add("toolRailItems", i);
+export const registerTransportItem = (i: TransportItem) => add("transportItems", i);
 export const registerBottomTab = (i: BottomTab) => add("bottomTabs", i);
 export const registerSidePanel = (i: SidePanel) => add("sidePanels", i);
 export const registerCanvasLayer = (i: CanvasLayer) => add("canvasLayers", i);

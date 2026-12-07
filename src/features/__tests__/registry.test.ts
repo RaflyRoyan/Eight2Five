@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { registerBottomTab, registerToolbarItem, useRegistry } from "../registry";
+import { registerBottomTab, registerToolRailItem, useRegistry } from "../registry";
 
 const C = () => null;
-beforeEach(() => useRegistry.setState({ toolbarItems: [], bottomTabs: [], sidePanels: [], canvasLayers: [], canvasOverlays: [] }));
+beforeEach(() => useRegistry.setState({ menuItems: [], toolRailItems: [], transportItems: [], bottomTabs: [], sidePanels: [], canvasLayers: [], canvasOverlays: [] }));
 
 describe("feature registry", () => {
   it("urut menurut order", () => {
-    registerToolbarItem({ id: "b", order: 20, component: C });
-    registerToolbarItem({ id: "a", order: 10, component: C });
-    expect(useRegistry.getState().toolbarItems.map((i) => i.id)).toEqual(["a", "b"]);
+    registerToolRailItem({ id: "b", order: 20, component: C });
+    registerToolRailItem({ id: "a", order: 10, component: C });
+    expect(useRegistry.getState().toolRailItems.map((i) => i.id)).toEqual(["a", "b"]);
   });
   it("id sama menggantikan (aman untuk HMR), tidak menggandakan", () => {
     registerBottomTab({ id: "w", order: 1, label: "Waveform", component: C });

@@ -3,7 +3,9 @@ import { FieldCanvas } from "./components/FieldCanvas";
 import { PropertiesPanel } from "./components/PropertiesPanel";
 import { BottomPanel } from "./components/BottomPanel";
 import "./features";
-import { Toolbar } from "./components/Toolbar";
+import { MenuBar } from "./components/MenuBar";
+import { ToolRail } from "./components/ToolRail";
+import { TransportBar } from "./components/TransportBar";
 import { registerCloseGuard, setWindowTitle } from "./platform/files";
 import { newDocument, openDocument, saveDocument, setErrorReporter } from "./store/actions";
 import { selectIsDirty, useEditor } from "./store/editor";
@@ -76,19 +78,21 @@ export default function App() {
 
   return (
     <div className="flex h-full flex-col">
-      <Toolbar />
+      <MenuBar />
       {error && (
-        <div className="flex items-center justify-between bg-red-900/70 px-3 py-1 text-sm text-red-100">
+        <div role="alert" className="flex items-center justify-between bg-red-900/70 px-3 py-1 text-sm text-red-100">
           <span>{error}</span>
-          <button onClick={() => setError(null)} className="px-2">✕</button>
+          <button onClick={() => setError(null)} aria-label="Tutup pesan" className="rounded px-2 hover:bg-red-800">✕</button>
         </div>
       )}
       <div className="flex min-h-0 flex-1">
+        <ToolRail />
         <main className="min-w-0 flex-1">
           <FieldCanvas />
         </main>
         <PropertiesPanel />
       </div>
+      <TransportBar />
       <BottomPanel />
       {PerfPanel && (
         <Suspense fallback={null}>

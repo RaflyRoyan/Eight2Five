@@ -32,6 +32,12 @@ function Num(p: { value: number; onChange: (v: number) => void; min?: number; ma
   );
 }
 
+const SNAPS = [
+  { k: "stepGrid", label: "Grid", hint: "Snap titik gambar ke grid 8-to-5 (0,625 yd)" },
+  { k: "yardLines", label: "Yard", hint: "Snap ke garis yard 5-yard" },
+  { k: "hash", label: "Hash", hint: "Snap ke hash mark" },
+] as const;
+
 const ALIGN: { mode: AlignMode; label: string }[] = [
   { mode: "left", label: "Kiri" },
   { mode: "centerH", label: "Tengah H" },
@@ -55,9 +61,27 @@ export function ShapePanel() {
       <p className="text-xs text-gray-400">
         {t.active && t.active !== "place"
           ? `Alat aktif: ${t.active}. Drag di kanvas untuk menerapkan ke ${selCount} performer terpilih (Esc = batal).`
-          : "Pilih performer, lalu pilih alat bentuk di toolbar atau pakai operasi di bawah."}
+          : "Pilih performer, lalu pilih alat bentuk di rail kiri atau pakai operasi di bawah."}
       </p>
       {t.notice && <p className="rounded bg-amber-500/20 px-2 py-1 text-xs text-amber-300">{t.notice}</p>}
+
+      <div>
+        <div className="mb-1 text-xs text-gray-400">Snap titik gambar</div>
+        <div className="flex gap-1">
+          {SNAPS.map((s) => (
+            <button
+              key={s.k}
+              type="button"
+              title={s.hint}
+              aria-pressed={t.snap[s.k]}
+              onClick={() => t.toggleSnap(s.k)}
+              className={`flex-1 rounded px-2 py-1 text-xs ${t.snap[s.k] ? "bg-blue-600/25 text-blue-400 ring-1 ring-blue-500/50" : "bg-gray-700 text-gray-300 hover:bg-gray-600"}`}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+      </div>
 
       {showShapeSettings && (
         <div className="space-y-1">

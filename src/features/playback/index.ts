@@ -1,4 +1,4 @@
-import { registerCanvasLayer, registerCanvasOverlay, registerToolbarItem } from "../registry";
+import { registerCanvasLayer, registerCanvasOverlay, registerTransportItem } from "../registry";
 import { PlaybackLayer } from "./Layer";
 import { PlaybackOverlay } from "./Overlay";
 import { PlaybackToolbar } from "./Toolbar";
@@ -6,7 +6,7 @@ import { installPlaybackKeys } from "./keys";
 
 export { getPlaybackController, PlaybackController } from "./controller";
 
-registerToolbarItem({ id: "playback", order: 10, component: PlaybackToolbar });
+registerTransportItem({ id: "playback", order: 10, component: PlaybackToolbar });
 registerCanvasOverlay({ id: "playback-hud", order: 10, component: PlaybackOverlay });
 registerCanvasLayer({ id: "playback-layer", order: 10, component: PlaybackLayer });
 

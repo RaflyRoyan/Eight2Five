@@ -102,7 +102,7 @@ export default function PerfPanel() {
   const [mode, setMode] = useState<BenchMode>("imperative");
   Object.assign(window, { __runPerf: runDragBenchmark, __konva: Konva });
   return (
-    <div className="fixed bottom-32 left-3 z-50 rounded border border-amber-500/50 bg-black/80 p-2 text-xs text-amber-200">
+    <div className="fixed bottom-48 right-80 z-50 rounded border border-amber-500/50 bg-black/80 p-2 text-xs text-amber-200">
       <select className="mr-1 rounded bg-gray-800 px-1 py-1" value={mode} onChange={(e) => setMode(e.target.value as BenchMode)}>
         <option value="imperative">drag (imperatif)</option>
         <option value="store">via store</option>

@@ -1,4 +1,51 @@
 @import "tailwindcss";
 
+/*
+ * Tema gelap. Seluruh kelas gray-* / blue-* yang sudah dipakai komponen dipetakan ulang di sini,
+ * jadi mengganti palet cukup di satu tempat. Tanpa font eksternal (offline-first, CSP font-src 'self').
+ */
+@theme {
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Cascadia Mono", "Consolas", ui-monospace, monospace;
+
+  --color-gray-100: #e8ecf3;
+  --color-gray-200: #d3dae6;
+  --color-gray-300: #b1bccd;
+  --color-gray-400: #8793a8;
+  --color-gray-500: #5a677d;
+  --color-gray-600: #2b3648;
+  --color-gray-700: #1d2533;
+  --color-gray-800: #141a25;
+  --color-gray-900: #0c1018;
+
+  --color-blue-400: #7aa7ff;
+  --color-blue-500: #4a86f7;
+  --color-blue-600: #3a74e8;
+}
+
 html, body, #root { height: 100%; margin: 0; }
-body { background: #111827; color: #e5e7eb; overflow: hidden; user-select: none; }
+body {
+  background: #0c1018;
+  color: #d3dae6;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  overflow: hidden;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Fokus keyboard selalu terlihat. */
+:where(button, select, input, [role="menuitem"]):focus-visible {
+  outline: 2px solid var(--color-blue-400);
+  outline-offset: 1px;
+}
+
+button:disabled { cursor: default; }
+button:not(:disabled) { cursor: pointer; }
+
+/* Scrollbar tipis. */
+* { scrollbar-width: thin; scrollbar-color: #2b3648 transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
