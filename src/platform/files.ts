@@ -42,12 +42,20 @@ export function confirmDiscardChanges(): Promise<boolean> {
   });
 }
 
-export function setWindowTitle(title: string): Promise<void> {
-  return getCurrentWindow().setTitle(title);
+/** Aman dipanggil di luar Tauri (mis. browser untuk dev): diam saja jika bukan Tauri. */
+export const isTauri = (): boolean => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+
+export async function setWindowTitle(title: string): Promise<void> {
+  if (!isTauri()) {
+    document.title = title;
+    return;
+  }
+  await getCurrentWindow().setTitle(title);
 }
 
 /** Cegah penutupan window saat dirty kecuali pengguna setuju. Mengembalikan fungsi untuk melepas listener. */
 export async function registerCloseGuard(isDirty: () => boolean): Promise<() => void> {
+  if (!isTauri()) return () => {};
   const win = getCurrentWindow();
   return win.onCloseRequested(async (event) => {
     if (!isDirty()) return;
