@@ -49,6 +49,9 @@ src-tauri/         sisi Rust tipis: window + plugin dialog/fs + capabilities
 - Playback, tempo map, scrub, kecepatan 0.25x–2x, loop, metronom: `docs/packages/playback.md`
 - Alat bentuk (garis, busur, lingkaran, blok, bezier, freehand), align/distribute/rotate/flip/skala, snap, library formasi: `docs/packages/shapes.md`
 - Export PDF (drill chart, dot book, binder): `docs/packages/export-pdf.md`
+- Musik, waveform, offset, sinkron audio: `docs/packages/audio.md`
+- Validasi (tabrakan, ukuran langkah, keluar lapangan, jalur menyilang): `docs/packages/validation.md`
+- Export video MP4 (WebCodecs): `docs/packages/export-video.md`
 
 ## Dokumen proyek
 
@@ -61,8 +64,7 @@ JSON `{ "version": 2, "show": { ... } }`. Versi 1 otomatis dimigrasi saat dibuka
 
 ## Roadmap
 
-- Paket B: musik dan waveform
-- Paket D: validasi (tabrakan, ukuran langkah, keluar lapangan)
-- Paket F: export video MP4
-- Jalur melengkung dan follow-the-leader per performer (titik perluasan sudah ada di core/playback)
+- Jalur melengkung dan follow-the-leader per performer (titik perluasan sudah ada di core/playback; validator masih linear)
 - Lapangan indoor lengkap dengan notasi sendiri
+- Export video untuk show panjang (MP4 streaming; sekarang ditahan di RAM, batas 1 GiB)
+- Cadangan FFmpeg sidecar bila H.264 tidak tersedia di mesin lain (rencana di docs/packages/export-video.md)

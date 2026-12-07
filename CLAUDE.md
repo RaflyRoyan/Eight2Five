@@ -13,7 +13,7 @@ Tauri 2 + Vite + React 19 + TypeScript (strict), Zustand, react-konva, Tailwind 
 - Perubahan format file: naikkan `CURRENT_VERSION` di `src/core/model.ts` dan tambah migrasi di `src/core/project.ts`.
 - Undo/redo: snapshot `Show` immutable; drag memakai `beginGesture`/`endGesture` agar satu drag = satu entri history.
 - Jangan upgrade Node global (v22.21.0). Pilih dependency yang kompatibel dengan Node 22.
-- Fitur sudah ada: playback+tempo+metronom (A), alat bentuk+library formasi (C), export PDF (E). Belum: audio/waveform (B), validasi (D), export video (F). Dokumentasi tiap paket di `docs/packages/`.
+- Fitur sudah ada (paket A–F): playback+tempo+metronom, alat bentuk+library formasi, export PDF, audio+waveform, validasi, export video MP4 (WebCodecs + mp4-muxer, tanpa FFmpeg). Dokumentasi tiap paket di `docs/packages/`.
 - Test boleh diletakkan di `__tests__` di sebelah modulnya (core, features, store).
 
 - Format .drill sekarang v2. Migrasi bertahap di `src/core/project.ts`; paket fitur tidak menaikkan versi sendiri.
