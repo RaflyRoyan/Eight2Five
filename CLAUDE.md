@@ -15,6 +15,11 @@ Tauri 2 + Vite + React 19 + TypeScript (strict), Zustand, react-konva, Tailwind 
 - Jangan upgrade Node global (v22.21.0). Pilih dependency yang kompatibel dengan Node 22.
 - Di luar scope MVP (jangan dikerjakan tanpa diminta): audio, tool bentuk, validasi tabrakan, export PDF/video.
 
+- Format .drill sekarang v2. Migrasi bertahap di `src/core/project.ts`; paket fitur tidak menaikkan versi sendiri.
+- Kontrak antar paket di `src/core/contracts.ts` (hanya tipe). State per domain di `src/store/slots/`. UI fitur didaftarkan lewat `src/features/registry.ts`, bukan mengedit App/Toolbar/FieldCanvas.
+- Editor read-only saat playback (`isEditingLocked`). Posisi per frame tidak boleh masuk state React/Zustand; render imperatif (lihat docs/DECISIONS.md D11).
+- Keputusan konvensi di `docs/DECISIONS.md`; pembagian paket kerja di `docs/WORKPACKAGES.md`. Jawaban OPEN jangan ditebak.
+
 ## Perintah
 - Dev: `npm run tauri dev`
 - Test: `npm run test` (watch: `npm run test:watch`)

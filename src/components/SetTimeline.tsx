@@ -7,7 +7,7 @@ export function SetTimeline() {
   const total = sets.reduce((n, s) => n + s.durationCounts, 0);
 
   return (
-    <div className="flex h-28 items-stretch gap-3 border-t border-gray-700 bg-gray-800 px-3 py-2">
+    <div className="flex h-28 items-stretch gap-3 px-3 py-2">
       <div className="flex w-28 flex-col gap-1">
         <button className="rounded bg-gray-700 px-2 py-1 text-xs hover:bg-gray-600" onClick={addSet}>+ Set</button>
         <button className="rounded bg-gray-700 px-2 py-1 text-xs hover:bg-gray-600" onClick={duplicateSet}>Duplikat</button>

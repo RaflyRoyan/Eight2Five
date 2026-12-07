@@ -43,9 +43,14 @@ src/
 src-tauri/         sisi Rust tipis: window + plugin dialog/fs + capabilities
 ```
 
+## Dokumen proyek
+
+- `docs/DECISIONS.md` — keputusan konvensi (notasi, izin, arsitektur) dan pertanyaan terbuka.
+- `docs/WORKPACKAGES.md` — paket kerja fitur lanjutan (playback, audio, bentuk, validasi, export), kepemilikan folder, urutan merge.
+
 ## Format `.drill`
 
-JSON `{ "version": 1, "show": { ... } }`. Koordinat dalam **yard**: x sepanjang lapangan (0–120 termasuk end zone, goal line di x=10 dan x=110), y dari sideline depan (0) ke belakang (53.33). Migrasi versi ada di `src/core/project.ts`.
+JSON `{ "version": 2, "show": { ... } }`. Versi 1 otomatis dimigrasi saat dibuka. Field v2: `tempoMap`, `rehearsalMarks`, `hashStandard`, `audio`, `validation`. Koordinat dalam **yard**: x sepanjang lapangan (0–120 termasuk end zone, goal line di x=10 dan x=110), y dari sideline depan (0) ke belakang (53.33). Migrasi versi ada di `src/core/project.ts`.
 
 ## Roadmap
 

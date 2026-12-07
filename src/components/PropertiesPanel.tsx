@@ -1,4 +1,5 @@
 import { formatNotation, toNotation } from "../core";
+import { useRegistry } from "../features/registry";
 import { selectCurrentSet, useEditor } from "../store/editor";
 
 const input = "w-full rounded border border-gray-600 bg-gray-900 px-2 py-1 text-sm";
@@ -8,6 +9,7 @@ export function PropertiesPanel() {
   const set = useEditor(selectCurrentSet);
   const selection = useEditor((s) => s.selection);
   const { renameShow, renameSet, setDuration } = useEditor.getState();
+  const extra = useRegistry((s) => s.sidePanels);
 
   const selected = show.performers.filter((p) => selection.includes(p.id) && set.positions[p.id]);
 
@@ -62,6 +64,9 @@ export function PropertiesPanel() {
         })}
         {selected.length > 20 && <p className="text-xs text-gray-500">…dan {selected.length - 20} lainnya</p>}
       </section>
+      {extra.map((p) => (
+        <p.component key={p.id} />
+      ))}
     </aside>
   );
 }

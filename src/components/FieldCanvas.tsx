@@ -6,6 +6,7 @@ import { PX_PER_YARD, fieldPixelSize, pxToYard, yardToPx } from "../render/coord
 import { selectCurrentSet, useEditor } from "../store/editor";
 import { usePlayback } from "../store/slots/playback";
 import { useUi } from "../store/ui";
+import { useRegistry } from "../features/registry";
 import { FieldLayer } from "./FieldLayer";
 import { PERFORMER_RADIUS, PerformerNode, performerNodeId } from "./PerformerNode";
 
@@ -31,6 +32,8 @@ export function FieldCanvas() {
   const current = useEditor(selectCurrentSet);
   const selection = useEditor((s) => s.selection);
   const tool = useUi((s) => s.tool);
+  const layers = useRegistry((s) => s.canvasLayers);
+  const overlays = useRegistry((s) => s.canvasOverlays);
   const locked = usePlayback((s) => s.status !== "stopped");
   const fitRequest = useUi((s) => s.fitRequest);
   const zoomRequest = useUi((s) => s.zoomRequest);
@@ -249,7 +252,13 @@ export function FieldCanvas() {
             />
           )}
         </Layer>
+        {layers.map((l) => (
+          <l.component key={l.id} />
+        ))}
       </Stage>
+      {overlays.map((o) => (
+        <o.component key={o.id} />
+      ))}
       <div className="pointer-events-none absolute bottom-2 left-2 rounded bg-black/50 px-2 py-1 text-xs text-gray-300">
         {Math.round(view.scale * 100)}% · {PX_PER_YARD}px/yd · {f.w / PX_PER_YARD}×{(f.h / PX_PER_YARD).toFixed(1)} yd · scroll=zoom, Space/klik-kanan+drag=geser
       </div>

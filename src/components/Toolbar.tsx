@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { newDocument, openDocument, saveDocument } from "../store/actions";
 import { selectIsDirty, useEditor } from "../store/editor";
+import { useRegistry } from "../features/registry";
 import { useUi } from "../store/ui";
 
 function Btn(props: { onClick: () => void; children: ReactNode; title?: string; active?: boolean; disabled?: boolean }) {
@@ -29,6 +30,7 @@ export function Toolbar() {
   const selCount = useEditor((s) => s.selection.length);
   const { tool, setTool, requestFit, requestZoom } = useUi();
   const ed = useEditor.getState;
+  const extra = useRegistry((s) => s.toolbarItems);
 
   return (
     <div className="flex items-center gap-2 border-b border-gray-700 bg-gray-800 px-3 py-2">
@@ -49,6 +51,10 @@ export function Toolbar() {
       <Btn onClick={() => requestZoom(1.25)} title="Zoom in">+</Btn>
       <Btn onClick={() => requestZoom(0.8)} title="Zoom out">−</Btn>
       <Btn onClick={requestFit} title="Fit ke jendela">Fit</Btn>
+      {extra.length > 0 && <Sep />}
+      {extra.map((i) => (
+        <i.component key={i.id} />
+      ))}
       <div className="ml-auto flex items-center gap-2 text-sm text-gray-300">
         <span title={filePath ?? "Belum pernah disimpan"}>{name}</span>
         {dirty ? <span className="rounded bg-amber-500/20 px-2 py-0.5 text-amber-400">● belum disimpan</span> : <span className="text-gray-500">tersimpan</span>}

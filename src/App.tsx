@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { FieldCanvas } from "./components/FieldCanvas";
 import { PropertiesPanel } from "./components/PropertiesPanel";
-import { SetTimeline } from "./components/SetTimeline";
+import { BottomPanel } from "./components/BottomPanel";
+import "./features";
 import { Toolbar } from "./components/Toolbar";
 import { registerCloseGuard, setWindowTitle } from "./platform/files";
 import { newDocument, openDocument, saveDocument, setErrorReporter } from "./store/actions";
@@ -88,7 +89,7 @@ export default function App() {
         </main>
         <PropertiesPanel />
       </div>
-      <SetTimeline />
+      <BottomPanel />
       {PerfPanel && (
         <Suspense fallback={null}>
           <PerfPanel />
