@@ -46,30 +46,45 @@ export interface PerfResult {
 }
 
 /** Simulasi drag 100 performer: tiap frame jalankan jalur yang sama dengan drag asli (moveSelected → React → Konva). */
-export async function runDragBenchmark(): Promise<PerfResult> {
+export type BenchMode = "store" | "imperative";
+
+/**
+ * mode "store": tiap frame lewat store → React → Konva (jalur lama / kandidat jalur playback).
+ * mode "imperative": meniru drag sungguhan sekarang — node Konva digeser langsung, store di-commit sekali di akhir.
+ */
+export async function runDragBenchmark(mode: BenchMode = "imperative"): Promise<PerfResult & { mode: BenchMode }> {
   const st = useEditor.getState();
   st.loadShow(generateStressShow(), null);
   const ids = useEditor.getState().show.performers.slice(0, DRAGGED).map((p) => p.id);
   useEditor.getState().setSelection(ids);
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); // warm-up render
 
-  useEditor.getState().beginGesture();
+  const stage = Konva.stages[Konva.stages.length - 1];
+  const nodes = ids.map((id) => stage.findOne(`#p-${id}`)!);
+  const origin = nodes.map((n) => ({ x: n.x(), y: n.y() }));
+  if (mode === "store") useEditor.getState().beginGesture();
   const times: number[] = [];
   let last = performance.now();
   for (let f = 0; f < FRAMES; f++) {
     const dx = Math.cos(f / 20) * 0.2;
     const dy = Math.sin(f / 20) * 0.2;
-    useEditor.getState().moveSelected(Object.fromEntries(ids.map((id) => [id, { x: dx, y: dy }])));
+    if (mode === "store") {
+      useEditor.getState().moveSelected(Object.fromEntries(ids.map((id) => [id, { x: dx, y: dy }])));
+    } else {
+      nodes.forEach((n, i) => n.position({ x: origin[i].x + dx * 100, y: origin[i].y + dy * 100 }));
+    }
     const now = await new Promise<number>((r) => requestAnimationFrame(r));
     times.push(now - last);
     last = now;
   }
-  useEditor.getState().endGesture();
+  if (mode === "store") useEditor.getState().endGesture();
+  else useEditor.getState().moveSelected(Object.fromEntries(ids.map((id) => [id, { x: 0.5, y: 0.5 }])));
 
   const sorted = [...times].sort((a, b) => a - b);
   const avg = times.reduce((a, b) => a + b, 0) / times.length;
   const worst = sorted[sorted.length - 1];
   return {
+    mode,
     performers: PERFORMERS,
     sets: SETS,
     dragged: DRAGGED,
@@ -82,17 +97,22 @@ export async function runDragBenchmark(): Promise<PerfResult> {
 }
 
 export default function PerfPanel() {
-  const [res, setRes] = useState<PerfResult | null>(null);
+  const [res, setRes] = useState<(PerfResult & { mode: BenchMode }) | null>(null);
   const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState<BenchMode>("imperative");
   Object.assign(window, { __runPerf: runDragBenchmark, __konva: Konva });
   return (
     <div className="fixed bottom-32 left-3 z-50 rounded border border-amber-500/50 bg-black/80 p-2 text-xs text-amber-200">
+      <select className="mr-1 rounded bg-gray-800 px-1 py-1" value={mode} onChange={(e) => setMode(e.target.value as BenchMode)}>
+        <option value="imperative">drag (imperatif)</option>
+        <option value="store">via store</option>
+      </select>
       <button
         disabled={busy}
         className="rounded bg-amber-600 px-2 py-1 text-white disabled:opacity-50"
         onClick={async () => {
           setBusy(true);
-          setRes(await runDragBenchmark());
+          setRes(await runDragBenchmark(mode));
           setBusy(false);
         }}
       >

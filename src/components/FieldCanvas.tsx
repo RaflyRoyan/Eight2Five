@@ -1,13 +1,13 @@
 import Konva from "konva";
-import { useEffect, useRef, useState } from "react";
-import { Circle, Group, Layer, Rect, Stage, Text } from "react-konva";
-import type { Performer } from "../core";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Circle, Layer, Rect, Stage } from "react-konva";
+import type { Point } from "../core";
 import { PX_PER_YARD, fieldPixelSize, pxToYard, yardToPx } from "../render/coords";
 import { selectCurrentSet, useEditor } from "../store/editor";
 import { useUi } from "../store/ui";
 import { FieldLayer } from "./FieldLayer";
+import { PERFORMER_RADIUS, PerformerNode, performerNodeId } from "./PerformerNode";
 
-const RADIUS = 7;
 const MIN_SCALE = 0.2;
 const MAX_SCALE = 8;
 
@@ -147,16 +147,49 @@ export function FieldCanvas() {
     setMarquee(null);
   };
 
-  const dragMove = (id: string, node: Konva.Node) => {
-    const st = useEditor.getState();
-    const stored = selectCurrentSet(st).positions[id];
-    if (!stored) return;
-    const now = pxToYard({ x: node.x(), y: node.y() }, ft);
-    const d = { x: now.x - stored.x, y: now.y - stored.y };
-    const ids = st.selection.includes(id) ? st.selection : [id];
-    st.moveSelected(Object.fromEntries(ids.map((i) => [i, d])));
-  };
+  // Drag imperatif: node lain yang terseleksi digerakkan langsung di Konva (tanpa render React);
+  // store di-commit sekali saat drag selesai → satu entri undo.
+  const dragRef = useRef<{ ids: string[]; start: Map<string, Point>; origin: Point } | null>(null);
+  const ftRef = useRef(ft);
+  ftRef.current = ft;
 
+  const onPerfDragStart = useCallback((id: string, node: Konva.Node) => {
+    const st = useEditor.getState();
+    const ids = st.selection.includes(id) ? st.selection : [id];
+    const layer = node.getLayer()!;
+    const start = new Map<string, Point>();
+    for (const i of ids) {
+      const n = layer.findOne(`#${performerNodeId(i)}`);
+      if (n) start.set(i, { x: n.x(), y: n.y() });
+    }
+    dragRef.current = { ids, start, origin: { x: node.x(), y: node.y() } };
+  }, []);
+
+  const onPerfDragMove = useCallback((id: string, node: Konva.Node) => {
+    const d = dragRef.current;
+    if (!d) return;
+    const dx = node.x() - d.origin.x;
+    const dy = node.y() - d.origin.y;
+    const layer = node.getLayer()!;
+    for (const i of d.ids) {
+      if (i === id) continue;
+      const s = d.start.get(i);
+      if (s) layer.findOne(`#${performerNodeId(i)}`)?.position({ x: s.x + dx, y: s.y + dy });
+    }
+  }, []);
+
+  const onPerfDragEnd = useCallback((_id: string, node: Konva.Node) => {
+    const d = dragRef.current;
+    dragRef.current = null;
+    if (!d) return;
+    const now = pxToYard({ x: node.x(), y: node.y() }, ftRef.current);
+    const was = pxToYard(d.origin, ftRef.current);
+    const delta = { x: now.x - was.x, y: now.y - was.y };
+    if (delta.x === 0 && delta.y === 0) return; // klik tanpa geser: jangan kotori history
+    useEditor.getState().moveSelected(Object.fromEntries(d.ids.map((i) => [i, delta])));
+  }, []);
+
+  const selectedSet = useMemo(() => new Set(selection), [selection]);
   const performers = show.performers.filter((p) => current.positions[p.id]);
   const ghosts = prev ? show.performers.filter((p) => prev.positions[p.id]) : [];
   const f = fieldPixelSize(ft);
@@ -182,17 +215,22 @@ export function FieldCanvas() {
         <Layer listening={false} opacity={0.3}>
           {ghosts.map((p) => {
             const q = yardToPx(prev!.positions[p.id], ft);
-            return <Circle key={p.id} x={q.x} y={q.y} radius={RADIUS} stroke={p.color} strokeWidth={2} dash={[3, 2]} />;
+            return <Circle key={p.id} x={q.x} y={q.y} radius={PERFORMER_RADIUS} stroke={p.color} strokeWidth={2} dash={[3, 2]} />;
           })}
         </Layer>
         <Layer>
           {performers.map((p) => (
             <PerformerNode
               key={p.id}
-              performer={p}
-              pos={yardToPx(current.positions[p.id], ft)}
-              selected={selection.includes(p.id)}
-              onDragMove={(node) => dragMove(p.id, node)}
+              id={p.id}
+              label={p.label}
+              color={p.color}
+              x={yardToPx(current.positions[p.id], ft).x}
+              y={yardToPx(current.positions[p.id], ft).y}
+              selected={selectedSet.has(p.id)}
+              onDragStart={onPerfDragStart}
+              onDragMove={onPerfDragMove}
+              onDragEnd={onPerfDragEnd}
             />
           ))}
           {marquee && (
@@ -216,34 +254,3 @@ export function FieldCanvas() {
   );
 }
 
-function PerformerNode(props: {
-  performer: Performer;
-  pos: { x: number; y: number };
-  selected: boolean;
-  onDragMove: (node: Konva.Node) => void;
-}) {
-  const { performer: p, pos, selected } = props;
-  return (
-    <Group
-      x={pos.x}
-      y={pos.y}
-      draggable
-      onMouseDown={(e) => {
-        if (e.evt.button !== 0) return;
-        e.cancelBubble = true;
-        const st = useEditor.getState();
-        if (e.evt.shiftKey) {
-          st.setSelection(st.selection.includes(p.id) ? st.selection.filter((i) => i !== p.id) : [...st.selection, p.id]);
-        } else if (!st.selection.includes(p.id)) {
-          st.setSelection([p.id]);
-        }
-      }}
-      onDragStart={() => useEditor.getState().beginGesture()}
-      onDragMove={(e) => props.onDragMove(e.target)}
-      onDragEnd={() => useEditor.getState().endGesture()}
-    >
-      <Circle radius={RADIUS} fill={p.color} stroke={selected ? "#ffffff" : "#111827"} strokeWidth={selected ? 2.5 : 1} />
-      <Text text={p.label} x={-RADIUS} y={-5} width={RADIUS * 2} align="center" fontSize={9} fontStyle="bold" fill="#fff" listening={false} />
-    </Group>
-  );
-}
