@@ -1,5 +1,8 @@
 import { CURRENT_VERSION, type DrillFile, type Show } from "./model";
 
+/** Versi terlama yang masih bisa dimigrasi. */
+export const MIN_SUPPORTED_VERSION = 1;
+
 export const FILE_EXTENSION = "drill";
 
 export function createEmptyShow(name = "Untitled Show"): Show {
@@ -37,9 +40,22 @@ function assertShow(s: unknown): asserts s is Show {
   if (s.fieldType !== "football" && s.fieldType !== "indoor") throw new Error("Format file tidak valid: fieldType");
   if (!Array.isArray(s.performers)) throw new Error("Format file tidak valid: performers");
   if (!Array.isArray(s.sets) || s.sets.length === 0) throw new Error("Format file tidak valid: sets");
+  for (const p of s.performers) {
+    if (!isObject(p) || typeof p.id !== "string" || typeof p.label !== "string" || typeof p.color !== "string") {
+      throw new Error("Format file tidak valid: performer");
+    }
+  }
   for (const set of s.sets) {
-    if (!isObject(set) || typeof set.id !== "string" || !isObject(set.positions)) {
+    if (!isObject(set) || typeof set.id !== "string" || typeof set.name !== "string" || !isObject(set.positions)) {
       throw new Error("Format file tidak valid: set");
+    }
+    if (!Number.isFinite(set.startCount) || !Number.isFinite(set.durationCounts)) {
+      throw new Error("Format file tidak valid: startCount/durationCounts set");
+    }
+    for (const pt of Object.values(set.positions)) {
+      if (!isObject(pt) || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) {
+        throw new Error("Format file tidak valid: posisi bukan angka");
+      }
     }
   }
 }
@@ -52,6 +68,9 @@ export function parseShow(text: string): Show {
     throw new Error("File bukan JSON yang valid");
   }
   if (!isObject(raw) || typeof raw.version !== "number") throw new Error("Field 'version' hilang");
+  if (!Number.isInteger(raw.version) || raw.version < MIN_SUPPORTED_VERSION) {
+    throw new Error(`Versi file tidak didukung (v${String(raw.version)}); minimal v${MIN_SUPPORTED_VERSION}`);
+  }
   if (raw.version > CURRENT_VERSION) {
     throw new Error(`File dibuat versi lebih baru (v${raw.version}); aplikasi mendukung sampai v${CURRENT_VERSION}`);
   }
