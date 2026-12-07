@@ -7,6 +7,7 @@ import { selectCurrentSet, useEditor } from "../store/editor";
 import { usePlayback } from "../store/slots/playback";
 import { useUi } from "../store/ui";
 import { useRegistry } from "../features/registry";
+import { GridLayer } from "./GridLayer";
 import { FieldLayer } from "./FieldLayer";
 import { PERFORMER_RADIUS, PerformerNode, performerNodeId } from "./PerformerNode";
 
@@ -32,6 +33,7 @@ export function FieldCanvas() {
   const current = useEditor(selectCurrentSet);
   const selection = useEditor((s) => s.selection);
   const tool = useUi((s) => s.tool);
+  const grid = useUi((s) => s.grid);
   const layers = useRegistry((s) => s.canvasLayers);
   const overlays = useRegistry((s) => s.canvasOverlays);
   const locked = usePlayback((s) => s.status !== "stopped");
@@ -217,6 +219,7 @@ export function FieldCanvas() {
         style={{ cursor: tool === "add" ? "crosshair" : spaceRef.current ? "grab" : "default" }}
       >
         <FieldLayer fieldType={ft} />
+        {grid && <GridLayer fieldType={ft} scale={view.scale} />}
         <Layer listening={false} opacity={0.3}>
           {ghosts.map((p) => {
             const q = yardToPx(prev!.positions[p.id], ft);

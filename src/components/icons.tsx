@@ -26,6 +26,12 @@ const PATHS = {
   ),
   bezier: <path d="M4 18C7 3 15 21 20 6" />,
   freehand: <path d="M4 15c2.5-6 4.5 2 7.5-2.5S16 7 20 9" />,
+  grid: (
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="1.5" />
+      <path d="M4 12h16M12 4v16" />
+    </>
+  ),
   play: <path d="M8 5.5l11 6.5-11 6.5z" fill="currentColor" />,
   pause: (
     <>

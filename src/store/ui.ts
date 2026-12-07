@@ -5,6 +5,9 @@ export type Tool = "select" | "add";
 interface UiState {
   tool: Tool;
   setTool(t: Tool): void;
+  /** Grid 8-to-5 sebagai alat bantu tampilan (tidak disimpan di .drill). Default on. */
+  grid: boolean;
+  toggleGrid(): void;
   /** Naikkan nilai ini untuk meminta kanvas fit-to-view. */
   fitRequest: number;
   requestFit(): void;
@@ -15,6 +18,8 @@ interface UiState {
 export const useUi = create<UiState>((set) => ({
   tool: "select",
   setTool: (tool) => set({ tool }),
+  grid: true,
+  toggleGrid: () => set((s) => ({ grid: !s.grid })),
   fitRequest: 0,
   requestFit: () => set((s) => ({ fitRequest: s.fitRequest + 1 })),
   zoomRequest: null,

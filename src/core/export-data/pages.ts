@@ -39,7 +39,7 @@ export function createExportPlan(show: Show, options: ExportOptions): ExportPlan
   if (options.kind === "drill-chart" || options.kind === "binder") {
     for (const i of selectedSetIndices(show, options)) {
       if (show.sets.length === 0) break;
-      thunks.push(() => buildDrillChartPage({ show, paper: options.paper, showGhost: options.showGhost, performers }, i));
+      thunks.push(() => buildDrillChartPage({ show, paper: options.paper, showGhost: options.showGhost, showGrid: options.showGrid, performers }, i));
     }
   }
   if (options.kind === "dot-book" || options.kind === "binder") {

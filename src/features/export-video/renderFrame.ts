@@ -14,6 +14,7 @@ import {
   type VideoJobOptions,
   type VideoLayout,
 } from "../../core/video";
+import { gridLines, type GridLevel } from "../../core/grid";
 import type { FrameRenderer } from "./ports";
 
 /** Subset CanvasRenderingContext2D yang dipakai renderer. */
@@ -57,10 +58,16 @@ const C = {
   label: "#ffffff",
 };
 
+const GRID_STYLE: Record<GridLevel, { color: string; width: number }> = {
+  minor: { color: "rgba(255,255,255,0.12)", width: 1 },
+  medium: { color: "rgba(255,255,255,0.22)", width: 1 },
+  major: { color: "rgba(255,255,255,0.34)", width: 1 },
+};
+
 const FONT = "system-ui, Segoe UI, Arial, sans-serif";
 
 /** Lapangan (statis) digambar sekali ke canvas latar, lalu di-drawImage tiap frame. */
-export function drawField(ctx: Ctx2D, l: VideoLayout, show: Pick<Show, "fieldType" | "hashStandard">): void {
+export function drawField(ctx: Ctx2D, l: VideoLayout, show: Pick<Show, "fieldType" | "hashStandard">, showGrid = false): void {
   ctx.fillStyle = C.bg;
   ctx.fillRect(0, 0, l.width, l.height);
   const tl = yardToPixel(l, { x: 0, y: l.fieldH });
@@ -76,12 +83,20 @@ export function drawField(ctx: Ctx2D, l: VideoLayout, show: Pick<Show, "fieldTyp
     ctx.lineTo(x2, y2);
     ctx.stroke();
   };
+  const drawGrid = () => {
+    for (const g of gridLines(show.fieldType)) {
+      const a = g.axis === "x" ? yardToPixel(l, { x: g.at, y: 0 }) : yardToPixel(l, { x: 0, y: g.at });
+      const b = g.axis === "x" ? yardToPixel(l, { x: g.at, y: l.fieldH }) : yardToPixel(l, { x: l.fieldW, y: g.at });
+      line(a.x, a.y, b.x, b.y, GRID_STYLE[g.level].width, GRID_STYLE[g.level].color);
+    }
+  };
   if (show.fieldType === "football") {
     ctx.fillStyle = C.endZone;
     for (const x0 of [0, 110]) {
       const p = yardToPixel(l, { x: x0, y: l.fieldH });
       ctx.fillRect(p.x, p.y, 10 * l.scale, h);
     }
+    if (showGrid) drawGrid();
     const hy = hashYards(show.hashStandard);
     const fontPx = Math.max(10, Math.round(l.scale * 2.2));
     ctx.font = `bold ${fontPx}px ${FONT}`;
@@ -110,6 +125,7 @@ export function drawField(ctx: Ctx2D, l: VideoLayout, show: Pick<Show, "fieldTyp
       }
     }
   } else {
+    if (showGrid) drawGrid();
     for (let x = 5; x < l.fieldW; x += 5) {
       const a = yardToPixel(l, { x, y: 0 });
       const b = yardToPixel(l, { x, y: l.fieldH });
@@ -124,7 +140,7 @@ export function drawField(ctx: Ctx2D, l: VideoLayout, show: Pick<Show, "fieldTyp
 export interface RendererInit {
   show: Show;
   plan: VideoFramePlan;
-  options: Pick<VideoJobOptions, "showLabels" | "showCounts" | "showSetName">;
+  options: Pick<VideoJobOptions, "showLabels" | "showCounts" | "showSetName"> & { showGrid?: boolean };
   width: number;
   height: number;
   createCanvas: CanvasFactory;
@@ -136,7 +152,7 @@ export function createFrameRenderer(init: RendererInit): FrameRenderer {
   const tempo = createTempoMap(show);
   const main = init.createCanvas(width, height);
   const bg = init.createCanvas(width, height);
-  drawField(bg.ctx, layout, show);
+  drawField(bg.ctx, layout, show, options.showGrid ?? false);
   const ctx = main.ctx;
   const radius = Math.max(4, layout.scale * 0.5);
   const labelPx = Math.max(10, Math.round(layout.scale * 1.1));

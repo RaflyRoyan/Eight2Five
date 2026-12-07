@@ -17,6 +17,7 @@ export function defaultVideoOptions(show: Pick<Show, "audio">): VideoJobOptions 
     fps: DEFAULT_FPS,
     showLabels: true,
     showCounts: true,
+    showGrid: false,
     showSetName: true,
     includeAudio: show.audio !== null,
     audioOffsetSeconds: show.audio?.offsetSeconds ?? 0,

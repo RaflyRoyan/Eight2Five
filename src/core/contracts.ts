@@ -105,6 +105,8 @@ export interface ExportOptions {
   performerIds?: string[];
   showGhost: boolean;
   stepPrecision: 0.5 | 1;
+  /** Gambar grid 8-to-5 di drill chart. Default (undefined) = tanpa grid. */
+  showGrid?: boolean;
 }
 
 // ---------- Paket F: export video ----------
@@ -114,6 +116,8 @@ export interface VideoExportOptions {
   fps: 30;
   showLabels: boolean;
   showCounts: boolean;
+  /** Gambar grid 8-to-5 di atas lapangan. Default (undefined) = tanpa grid. */
+  showGrid?: boolean;
   /** Detik audio di count 0 (diambil dari AudioRef.offsetSeconds kecuali dioverride). */
   audioOffsetSeconds: number;
 }

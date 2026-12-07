@@ -288,3 +288,17 @@ describe("dot book & binder", () => {
     expect(buildExportPages(mkShow([], []), opts())[0].kind).toBe("notice");
   });
 });
+
+describe("grid di drill chart", () => {
+  const show = mkShow([{ pos: { p1: { x: 20, y: 10 }, p2: { x: 30, y: 12 } } }]);
+  const gridCount = (o: Partial<ExportOptions>) => createExportPlan(show, opts({ kind: "drill-chart", ...o })).getPage(0).items.filter((x) => x.tag === "grid").length;
+  it("default tanpa grid; showGrid menambah garis (191 vertikal + 85 horizontal)", () => {
+    expect(gridCount({})).toBe(0);
+    expect(gridCount({ showGrid: false })).toBe(0);
+    expect(gridCount({ showGrid: true })).toBe(191 + 85);
+  });
+  it("grid digambar sebelum garis yard (di bawahnya)", () => {
+    const items = createExportPlan(show, opts({ kind: "drill-chart", showGrid: true })).getPage(0).items;
+    expect(items.findIndex((x) => x.tag === "grid")).toBeLessThan(items.findIndex((x) => x.tag === "yardline"));
+  });
+});

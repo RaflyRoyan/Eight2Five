@@ -6,6 +6,8 @@ import { Divider, IconButton } from "./ui";
 export function ToolRail() {
   const tool = useUi((s) => s.tool);
   const setTool = useUi((s) => s.setTool);
+  const grid = useUi((s) => s.grid);
+  const toggleGrid = useUi((s) => s.toggleGrid);
   const extra = useRegistry((s) => s.toolRailItems);
   return (
     <nav aria-label="Alat" className="flex w-12 shrink-0 flex-col items-center gap-1 overflow-y-auto border-r border-gray-700 bg-gray-800 py-2">
@@ -20,6 +22,10 @@ export function ToolRail() {
       {extra.map((i) => (
         <i.component key={i.id} />
       ))}
+      <div className="mt-auto flex flex-col items-center gap-1 pt-2">
+        <Divider />
+        <IconButton icon="grid" label={grid ? "Sembunyikan grid (G)" : "Tampilkan grid (G)"} active={grid} onClick={toggleGrid} />
+      </div>
     </nav>
   );
 }

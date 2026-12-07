@@ -28,3 +28,8 @@ registerMenuItem({
 registerMenuItem({ id: "view-zoom-in", menu: "view", order: 10, label: "Perbesar", run: () => useUi.getState().requestZoom(1.25) });
 registerMenuItem({ id: "view-zoom-out", menu: "view", order: 20, label: "Perkecil", run: () => useUi.getState().requestZoom(0.8) });
 registerMenuItem({ id: "view-fit", menu: "view", order: 30, label: "Sesuaikan ke jendela", run: () => useUi.getState().requestFit() });
+registerMenuItem({
+  id: "view-grid", menu: "view", order: 5, label: "Grid", shortcut: "G",
+  useLabel: () => (useUi((s) => s.grid) ? "Sembunyikan grid" : "Tampilkan grid"),
+  run: () => useUi.getState().toggleGrid(),
+});

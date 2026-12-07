@@ -22,6 +22,8 @@ export interface MenuItem extends Base {
   shortcut?: string;
   /** Garis pemisah di atas baris ini. */
   separatorBefore?: boolean;
+  /** Hook reaktif untuk label dinamis (mis. "Sembunyikan grid"); menggantikan `label`. */
+  useLabel?: () => string;
   /** Hook reaktif; true = baris nonaktif. */
   useDisabled?: () => boolean;
   run(): void;

@@ -67,6 +67,8 @@ export default function App() {
         ed.redo();
       } else if (e.key === "Delete" || e.key === "Backspace") {
         ed.deleteSelected();
+      } else if (!mod && !e.altKey && k === "g") {
+        useUi.getState().toggleGrid();
       } else if (e.key === "Escape") {
         useUi.getState().setTool("select");
         ed.setSelection([]);

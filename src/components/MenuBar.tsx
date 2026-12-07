@@ -8,6 +8,7 @@ const never = () => false;
 
 function MenuRow({ item, onDone }: { item: MenuItem; onDone: () => void }) {
   const disabled = (item.useDisabled ?? never)();
+  const label = (item.useLabel ?? (() => item.label))();
   return (
     <>
       {item.separatorBefore && <div role="separator" className="my-1 h-px bg-gray-600" />}
@@ -20,7 +21,7 @@ function MenuRow({ item, onDone }: { item: MenuItem; onDone: () => void }) {
         }}
         className="flex w-full items-center justify-between gap-8 rounded px-3 py-1.5 text-left text-[13px] text-gray-200 hover:bg-gray-600 disabled:text-gray-500 disabled:hover:bg-transparent"
       >
-        <span>{item.label}</span>
+        <span>{label}</span>
         {item.shortcut && <span className="text-xs text-gray-400">{item.shortcut}</span>}
       </button>
     </>

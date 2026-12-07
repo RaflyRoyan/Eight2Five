@@ -23,7 +23,7 @@ function fakeCanvas(): CanvasHandle & { calls: Call[] } {
   return { canvas: { id: calls }, ctx, calls };
 }
 
-function build(opts: { showLabels: boolean; showCounts: boolean; showSetName: boolean }) {
+function build(opts: { showLabels: boolean; showCounts: boolean; showSetName: boolean; showGrid?: boolean }) {
   const { show, plan } = twoSetShow();
   const made: Array<ReturnType<typeof fakeCanvas>> = [];
   const r = createFrameRenderer({ show, plan, options: opts, width: 1280, height: 720, createCanvas: () => (made.push(fakeCanvas()), made.at(-1)!) });
@@ -107,5 +107,14 @@ describe("renderer frame (context palsu)", () => {
   it("render tidak menimbulkan side-effect pada canvas yang diberikan ke encoder", () => {
     const { r, main } = build({ showLabels: true, showCounts: true, showSetName: true });
     expect(r.canvas).toBe(main.canvas);
+  });
+});
+
+describe("grid di video", () => {
+  it("showGrid menambah goresan di latar saja", () => {
+    const base = build({ showLabels: true, showCounts: true, showSetName: true });
+    const grid = build({ showLabels: true, showCounts: true, showSetName: true, showGrid: true });
+    expect(count(grid.bg.calls, "stroke") - count(base.bg.calls, "stroke")).toBe(191 + 85);
+    expect(count(grid.bg.calls, "strokeRect")).toBe(1);
   });
 });

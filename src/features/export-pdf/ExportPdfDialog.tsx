@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import type { ExportKind, ExportOptions, PaperSize } from "../../core/contracts";
 import { createExportPlan, validateExportOptions } from "../../core/export-data";
 import { useEditor } from "../../store/editor";
+import { useUi } from "../../store/ui";
 import { useExport } from "../../store/slots/export";
 import { requestCancelPdfExport, runPdfExport } from "./runExport";
 
@@ -21,6 +22,7 @@ export function ExportPdfDialog({ onClose }: { onClose(): void }) {
   const [allPerf, setAllPerf] = useState(true);
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   const [showGhost, setShowGhost] = useState(true);
+  const [showGrid, setShowGrid] = useState(() => useUi.getState().grid);
   const [stepPrecision, setStepPrecision] = useState<0.5 | 1>(0.5);
   const [result, setResult] = useState<string | null>(null);
 
@@ -29,11 +31,12 @@ export function ExportPdfDialog({ onClose }: { onClose(): void }) {
       kind,
       paper,
       showGhost,
+      showGrid,
       stepPrecision,
       setRange: show.sets.length ? [from, to] : undefined,
       performerIds: allPerf ? undefined : [...chosen],
     }),
-    [kind, paper, showGhost, stepPrecision, from, to, allPerf, chosen, show.sets.length],
+    [kind, paper, showGhost, showGrid, stepPrecision, from, to, allPerf, chosen, show.sets.length],
   );
   const errors = useMemo(() => validateExportOptions(show, options), [show, options]);
   const pageCount = useMemo(() => {
@@ -114,6 +117,12 @@ export function ExportPdfDialog({ onClose }: { onClose(): void }) {
               </div>
             )}
           </div>
+          {kind !== "dot-book" && (
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={showGrid} onChange={(e) => setShowGrid(e.target.checked)} />
+              Tampilkan grid (1 step / 4 step / 5 yard)
+            </label>
+          )}
           {kind !== "dot-book" && (
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={showGhost} onChange={(e) => setShowGhost(e.target.checked)} />

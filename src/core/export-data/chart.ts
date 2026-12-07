@@ -1,6 +1,7 @@
 import type { PaperSize } from "../contracts";
 import { FOOTBALL, GOAL_LINE_LEFT, getFieldSpec, hashYards } from "../field";
 import type { DrillSet, FieldType, HashStandard, Performer, Point, Show } from "../model";
+import { gridLines, type GridLevel } from "../grid";
 import { PAGE_MARGIN, PAPER_POINTS, type PageModel, type Primitive } from "./pageModel";
 
 export interface FieldLayout {
@@ -54,11 +55,27 @@ const C = {
   border: "#333333",
 };
 
-function drawField(items: Primitive[], l: FieldLayout, fieldType: FieldType, hash: HashStandard): void {
+const GRID_STYLE: Record<GridLevel, { color: string; width: number }> = {
+  minor: { color: "#d3dbd0", width: 0.2 },
+  medium: { color: "#bcc6b9", width: 0.3 },
+  major: { color: "#a9b4a6", width: 0.4 },
+};
+
+/** Grid 8-to-5 di bawah garis yard/hash. Tag "grid". */
+function drawGrid(items: Primitive[], l: FieldLayout, fieldType: FieldType): void {
+  for (const g of gridLines(fieldType)) {
+    const a = g.axis === "x" ? yardToPage(l, { x: g.at, y: 0 }) : yardToPage(l, { x: 0, y: g.at });
+    const b = g.axis === "x" ? yardToPage(l, { x: g.at, y: l.fieldH }) : yardToPage(l, { x: l.fieldW, y: g.at });
+    items.push({ kind: "line", x1: a.x, y1: a.y, x2: b.x, y2: b.y, width: GRID_STYLE[g.level].width, color: GRID_STYLE[g.level].color, tag: "grid" });
+  }
+}
+
+function drawField(items: Primitive[], l: FieldLayout, fieldType: FieldType, hash: HashStandard, showGrid = false): void {
   const tl = yardToPage(l, { x: 0, y: l.fieldH });
   const w = l.fieldW * l.scale;
   const h = l.fieldH * l.scale;
   items.push({ kind: "rect", x: tl.x, y: tl.y, w, h, fill: C.grass, tag: "field" });
+  if (showGrid) drawGrid(items, l, fieldType);
   if (fieldType === "football") {
     for (const x0 of [0, 110]) {
       const p = yardToPage(l, { x: x0, y: l.fieldH });
@@ -104,6 +121,7 @@ export interface DrillChartContext {
   show: Show;
   paper: PaperSize;
   showGhost: boolean;
+  showGrid?: boolean;
   /** performer yang ditampilkan (urut) */
   performers: Performer[];
 }
@@ -127,7 +145,7 @@ export function buildDrillChartPage(ctx: DrillChartContext, setIndex: number): P
     tag: "header-set",
   });
   items.push({ kind: "text", x: l.pageW - PAGE_MARGIN, y: PAGE_MARGIN + 14, text: "Drill Chart", size: 10, align: "right", color: C.muted });
-  drawField(items, l, show.fieldType, show.hashStandard);
+  drawField(items, l, show.fieldType, show.hashStandard, ctx.showGrid);
 
   const r = Math.min(4, Math.max(2, l.scale * 0.45));
   const prev = setIndex > 0 ? show.sets[setIndex - 1] : null;

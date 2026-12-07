@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFramePlan, defaultVideoOptions, estimateOutputBytes, type Resolution, type VideoJobOptions } from "../../core/video";
 import { useEditor } from "../../store/editor";
+import { useUi } from "../../store/ui";
 import { useExport } from "../../store/slots/export";
 import { probeVideoSupport, type VideoSupportReport } from "./probe";
 import { requestCancelVideoExport, runVideoExport, type VideoOutcome } from "./runExport";
@@ -14,6 +15,7 @@ export function ExportVideoDialog({ onClose }: { onClose(): void }) {
   const [showLabels, setShowLabels] = useState(true);
   const [showCounts, setShowCounts] = useState(true);
   const [showSetName, setShowSetName] = useState(true);
+  const [showGrid, setShowGrid] = useState(() => useUi.getState().grid);
   const [includeAudio, setIncludeAudio] = useState(show.audio !== null);
   const [support, setSupport] = useState<VideoSupportReport | null>(null);
   const [outcome, setOutcome] = useState<VideoOutcome | null>(null);
@@ -27,8 +29,8 @@ export function ExportVideoDialog({ onClose }: { onClose(): void }) {
   }, []);
 
   const options: VideoJobOptions = useMemo(
-    () => ({ ...defaultVideoOptions(show), resolution, showLabels, showCounts, showSetName, includeAudio: includeAudio && show.audio !== null }),
-    [show, resolution, showLabels, showCounts, showSetName, includeAudio],
+    () => ({ ...defaultVideoOptions(show), resolution, showLabels, showCounts, showSetName, showGrid, includeAudio: includeAudio && show.audio !== null }),
+    [show, resolution, showLabels, showCounts, showSetName, showGrid, includeAudio],
   );
   const plan = useMemo(() => createFramePlan(show, options.fps), [show, options.fps]);
   const sizeMb = plan.frameCount > 0 ? estimateOutputBytes(plan.durationSeconds, resolution, options.includeAudio) / 1048576 : 0;
@@ -54,6 +56,10 @@ export function ExportVideoDialog({ onClose }: { onClose(): void }) {
               <option value="720p">720p (1280x720)</option>
               <option value="1080p">1080p (1920x1080)</option>
             </select>
+          </label>
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={showGrid} onChange={(e) => setShowGrid(e.target.checked)} />
+            Tampilkan grid (1 step / 4 step / 5 yard)
           </label>
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={showLabels} onChange={(e) => setShowLabels(e.target.checked)} />
