@@ -29,6 +29,7 @@ npm run tauri build   # installer produksi
 | Geser kanvas | Space+drag, atau drag tombol kanan/tengah |
 | Seleksi banyak | Drag kotak di area kosong; Shift+klik menambah/mengurangi |
 | Batal tool / seleksi | Esc |
+| Play / pause playback | Spasi |
 
 ## Struktur folder
 
@@ -43,6 +44,12 @@ src/
 src-tauri/         sisi Rust tipis: window + plugin dialog/fs + capabilities
 ```
 
+## Fitur
+
+- Playback, tempo map, scrub, kecepatan 0.25x–2x, loop, metronom: `docs/packages/playback.md`
+- Alat bentuk (garis, busur, lingkaran, blok, bezier, freehand), align/distribute/rotate/flip/skala, snap, library formasi: `docs/packages/shapes.md`
+- Export PDF (drill chart, dot book, binder): `docs/packages/export-pdf.md`
+
 ## Dokumen proyek
 
 - `docs/DECISIONS.md` — keputusan konvensi (notasi, izin, arsitektur) dan pertanyaan terbuka.
@@ -54,10 +61,8 @@ JSON `{ "version": 2, "show": { ... } }`. Versi 1 otomatis dimigrasi saat dibuka
 
 ## Roadmap
 
-- Playback animasi (interpolasi sudah ada di core) + audio/musik, tempo map
-- Tool bentuk: garis, busur, lingkaran, blok
-- Deteksi tabrakan / validasi jarak antar performer
-- Export PDF (coordinate sheet, drill chart) dan video
-- Snap ke grid step, nudge dengan panah, edit koordinat numerik
-- Lapangan indoor lengkap dengan notasi sendiri, hash high-school
-- Multi-selection alat align/distribute, grup performer
+- Paket B: musik dan waveform
+- Paket D: validasi (tabrakan, ukuran langkah, keluar lapangan)
+- Paket F: export video MP4
+- Jalur melengkung dan follow-the-leader per performer (titik perluasan sudah ada di core/playback)
+- Lapangan indoor lengkap dengan notasi sendiri
