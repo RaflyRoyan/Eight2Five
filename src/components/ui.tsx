@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Icon, type IconName } from "./icons";
 
 interface IconButtonProps {
@@ -47,3 +48,28 @@ export function ChipButton({ label, title, onClick, active, icon }: { label: str
 }
 
 export const Divider = () => <div className="my-1 h-px w-6 self-center bg-gray-600" role="separator" />;
+
+/**
+ * Input angka dengan draft lokal: nilai sementara yang belum valid (mis. "1" saat mengetik "140")
+ * tidak ditolak/di-reset; `onCommit` dipanggil hanya untuk angka. Saat blur, draft kembali ke `value` dari store.
+ * `onCommit` sendiri yang menolak nilai di luar batas (store tidak berubah).
+ */
+export function NumberField(props: { value: number; onCommit: (v: number) => void; className?: string; min?: number; max?: number; label?: string }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <input
+      type="number"
+      aria-label={props.label}
+      className={props.className}
+      min={props.min}
+      max={props.max}
+      value={draft ?? String(props.value)}
+      onChange={(e) => {
+        setDraft(e.target.value);
+        const v = e.target.valueAsNumber;
+        if (Number.isFinite(v)) props.onCommit(v);
+      }}
+      onBlur={() => setDraft(null)}
+    />
+  );
+}

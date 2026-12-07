@@ -1,4 +1,6 @@
 import { formatNotation, toNotation } from "../core";
+import { isValidBpm, MAX_BPM, MIN_BPM } from "../core/tempo";
+import { NumberField } from "./ui";
 import { useRegistry } from "../features/registry";
 import { selectCurrentSet, useEditor } from "../store/editor";
 
@@ -26,17 +28,7 @@ export function PropertiesPanel() {
         <div className="grid grid-cols-2 gap-2">
           <label className="block text-xs text-gray-400">
             Tempo (BPM)
-            <input
-              className={input}
-              type="number"
-              min={20}
-              max={300}
-              value={show.tempo}
-              onChange={(e) => {
-                const v = e.target.valueAsNumber;
-                if (Number.isFinite(v) && v >= 20 && v <= 300) patchShow({ tempo: v });
-              }}
-            />
+            <NumberField className={input} min={MIN_BPM} max={MAX_BPM} value={show.tempo} onCommit={(v) => isValidBpm(v) && patchShow({ tempo: v })} />
           </label>
           <label className="block text-xs text-gray-400">
             Birama

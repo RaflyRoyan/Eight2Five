@@ -8,3 +8,4 @@ import "./export-pdf";
 import "./audio";
 import "./validation-panel";
 import "./export-video";
+import "./tempo-panel";
