@@ -25,6 +25,12 @@ Keputusan konvensi. Status: **DECIDED** (sudah disetujui pemilik produk) atau **
 | D17 | Tabrakan: jarak minimum 1 yard diukur dari pusat ke pusat performer (dapat diatur di `Show.validation`). | |
 | D18 | Kolom "arah gerak" dot book: frasa Inggris singkat, mis. "toward Side 2, back". | |
 | D19 | Bentuk lengkung (busur/lingkaran/bezier/freehand): performer disebar merata menurut panjang kurva, bukan sudut/parameter. | |
+| D20 | Export video: tambah satu frame di akhir agar posisi akhir set terakhir tampil (frameCount = ceil(durasi*fps)+1). | Paket F, dijawab pemilik produk |
+| D21 | Teks overlay video berbahasa Indonesia ("Count 5", "Birama 2, ketukan 3"). | Paket F |
+| D22 | Nama berkas video default . | Paket F |
+| D23 | Muxer MP4 tetap  5.2.2 (MIT, deprecated di npm); migrasi ke Mediabunny (MPL-2.0) ditunda, hanya menyentuh . | Paket F |
+| D24 | Setelah Save As,  tidak diperbarui otomatis; cadangan  tetap berlaku. | Paket B |
+| D25 | Kecepatan playback di luar 0.5x–1.5x: audio dibisukan (tidak membatasi kecepatan). | Paket B |
 
 ## OPEN
 
