@@ -64,6 +64,11 @@ export class PlaybackClock {
     this.anchorSource = this.source.nowSeconds();
   }
 
+  /** Detik musik tempat playback akan berhenti/loop (akhir pertunjukan atau akhir rentang loop). */
+  windowEndSeconds(): number {
+    return this.endSeconds();
+  }
+
   /** Detik musik sekarang (tanpa efek samping, belum menangani akhir/loop). */
   seconds(): number {
     return this.raw();
