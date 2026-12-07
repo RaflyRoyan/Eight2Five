@@ -6,3 +6,4 @@ import "./editor-tools";
 import "./formation-library";
 import "./export-pdf";
 import "./audio";
+import "./validation-panel";
