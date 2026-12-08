@@ -12,7 +12,7 @@ export function PropertiesPanel() {
   const show = useEditor((s) => s.show);
   const set = useEditor(selectCurrentSet);
   const selection = useEditor((s) => s.selection);
-  const { renameShow, renameSet, setDuration, patchShow } = useEditor.getState();
+  const { renameShow, renameSet, setDuration, patchShow, setSetNotes } = useEditor.getState();
   const extra = useRegistry((s) => s.sidePanels);
 
   const selected = show.performers.filter((p) => selection.includes(p.id) && set.positions[p.id]);
@@ -65,6 +65,16 @@ export function PropertiesPanel() {
             min={1}
             value={set.durationCounts}
             onChange={(e) => setDuration(set.id, Number(e.target.value))}
+          />
+        </label>
+        <label className="block text-xs text-gray-400">
+          Catatan set
+          <textarea
+            key={set.id + (set.notes ?? "")}
+            className={input + " h-16 resize-y"}
+            placeholder="Mis. mulai dari kiri, guard masuk di count 5"
+            defaultValue={set.notes ?? ""}
+            onBlur={(e) => e.target.value !== (set.notes ?? "") && setSetNotes(set.id, e.target.value)}
           />
         </label>
       </section>

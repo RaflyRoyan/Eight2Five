@@ -20,7 +20,7 @@ export type TextPrimitive = Common & { kind: "text"; x: number; y: number; text:
 export type PolygonPrimitive = Common & { kind: "polygon"; points: Array<{ x: number; y: number }>; fill?: string; stroke?: string; strokeWidth?: number };
 export type Primitive = LinePrimitive | RectPrimitive | CirclePrimitive | TextPrimitive | PolygonPrimitive;
 
-export type PageKind = "drill-chart" | "dot-book" | "notice";
+export type PageKind = "drill-chart" | "dot-book" | "production-sheet" | "notice";
 
 export interface PageModel {
   width: number;

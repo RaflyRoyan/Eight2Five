@@ -5,6 +5,7 @@ import { buildDotBook } from "./dotbook";
 import { buildDotBookPage, dotBookPageCount, groupRowsByPerformer } from "./dotBookPages";
 import { assertValidExportOptions, selectedSetIndices } from "./options";
 import { PAGE_MARGIN, PAPER_POINTS, type PageModel } from "./pageModel";
+import { buildProductionSheetPages } from "./productionSheet";
 
 export interface ExportPlan {
   pageCount: number;
@@ -48,6 +49,10 @@ export function createExportPlan(show: Show, options: ExportOptions): ExportPlan
       const n = dotBookPageCount(options.paper, g.rows.length);
       for (let k = 0; k < n; k++) thunks.push(() => buildDotBookPage(show, options.paper, g, k));
     }
+  }
+  if (options.kind === "production-sheet" && show.sets.length > 0) {
+    const pages = buildProductionSheetPages(show, options.paper);
+    pages.forEach((p) => thunks.push(() => p));
   }
   if (thunks.length === 0) thunks.push(() => noticePage(show, options));
 

@@ -13,7 +13,7 @@ export class ExportOptionsError extends Error {
 /** Daftar pesan error (Indonesia); kosong = valid. Murni, tidak melempar. */
 export function validateExportOptions(show: Show, options: ExportOptions): string[] {
   const errors: string[] = [];
-  if (!["drill-chart", "dot-book", "binder"].includes(options.kind)) errors.push(`Jenis export tidak dikenal: ${String(options.kind)}`);
+  if (!["drill-chart", "dot-book", "binder", "production-sheet"].includes(options.kind)) errors.push(`Jenis export tidak dikenal: ${String(options.kind)}`);
   if (!["A4", "Letter"].includes(options.paper)) errors.push(`Ukuran kertas tidak dikenal: ${String(options.paper)}`);
   if (options.stepPrecision !== 0.5 && options.stepPrecision !== 1) errors.push("Presisi step harus 0.5 atau 1");
   if (options.setRange) {

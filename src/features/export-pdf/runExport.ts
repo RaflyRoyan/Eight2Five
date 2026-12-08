@@ -7,7 +7,7 @@ import { ExportCancelledError, renderPdf } from "./renderPdf";
 
 export type ExportOutcome = { status: "saved"; path: string; pages: number } | { status: "cancelled" } | { status: "error"; message: string };
 
-const KIND_SUFFIX = { "drill-chart": "drill-chart", "dot-book": "dot-book", binder: "binder" } as const;
+const KIND_SUFFIX = { "drill-chart": "drill-chart", "dot-book": "dot-book", binder: "binder", "production-sheet": "lembar-produksi" } as const;
 
 export function defaultPdfName(show: Show, options: ExportOptions): string {
   return `${safeFileName(show.name, "show")}-${KIND_SUFFIX[options.kind]}.pdf`;

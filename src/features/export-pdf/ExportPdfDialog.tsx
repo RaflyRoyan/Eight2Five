@@ -10,6 +10,7 @@ const KINDS: Array<[ExportKind, string]> = [
   ["drill-chart", "Drill chart (1 halaman per set)"],
   ["dot-book", "Dot book (tabel per performer)"],
   ["binder", "Binder (drill chart lalu dot book)"],
+  ["production-sheet", "Lembar produksi (tabel set, count, tempo, catatan)"],
 ];
 
 export function ExportPdfDialog({ onClose }: { onClose(): void }) {
@@ -117,19 +118,19 @@ export function ExportPdfDialog({ onClose }: { onClose(): void }) {
               </div>
             )}
           </div>
-          {kind !== "dot-book" && (
+          {(kind === "drill-chart" || kind === "binder") && (
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={showGrid} onChange={(e) => setShowGrid(e.target.checked)} />
               Tampilkan grid (1 step / 4 step / 5 yard)
             </label>
           )}
-          {kind !== "dot-book" && (
+          {(kind === "drill-chart" || kind === "binder") && (
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={showGhost} onChange={(e) => setShowGhost(e.target.checked)} />
               Tampilkan ghost (posisi set sebelumnya)
             </label>
           )}
-          {kind !== "drill-chart" && (
+          {(kind === "dot-book" || kind === "binder") && (
             <label className="flex flex-col gap-1">
               Presisi step notasi
               <select className="rounded bg-gray-700 px-2 py-1" value={stepPrecision} onChange={(e) => setStepPrecision(Number(e.target.value) as 0.5 | 1)}>

@@ -4,7 +4,7 @@ import { guideLines } from "../guides";
 import { propCorners, propSize } from "../props";
 import type { DrillSet, HashStandard, Performer, Point, Show } from "../model";
 import { gridLines, type GridLevel } from "../grid";
-import { PAGE_MARGIN, PAPER_POINTS, type PageModel, type Primitive } from "./pageModel";
+import { PAGE_MARGIN, PAPER_POINTS, fitText, type PageModel, type Primitive } from "./pageModel";
 
 export interface FieldLayout {
   pageW: number;
@@ -181,6 +181,10 @@ export function buildDrillChartPage(ctx: DrillChartContext, setIndex: number): P
     color: C.muted,
     tag: "header-set",
   });
+  if (set.notes?.trim()) {
+    const note = set.notes.trim().replace(/\s+/g, " ");
+    items.push({ kind: "text", x: PAGE_MARGIN, y: PAGE_MARGIN + 41, text: fitText(`Catatan: ${note}`, l.pageW - 2 * PAGE_MARGIN, 8), size: 8, color: C.muted, tag: "set-notes" });
+  }
   items.push({ kind: "text", x: l.pageW - PAGE_MARGIN, y: PAGE_MARGIN + 14, text: "Drill Chart", size: 10, align: "right", color: C.muted });
   drawField(items, l, show.field, show.hashStandard, ctx.showGrid);
 

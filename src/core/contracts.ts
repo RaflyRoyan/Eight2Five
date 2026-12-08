@@ -93,7 +93,7 @@ export interface DotBookRow {
   direction: string | null;
 }
 
-export type ExportKind = "drill-chart" | "dot-book" | "binder";
+export type ExportKind = "drill-chart" | "dot-book" | "binder" | "production-sheet";
 export type PaperSize = "A4" | "Letter";
 
 export interface ExportOptions {
