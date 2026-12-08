@@ -9,6 +9,7 @@ import {
   movePerformers as opMovePerformers,
   updateSet as opUpdateSet,
   addGroup as opAddGroup,
+  pasteSets as opPasteSets,
   addSketchTo,
   removeSketchFrom,
   makeSketch,
@@ -23,7 +24,9 @@ import {
   updateProp as opUpdateProp,
   newId,
   type DrillSet,
+  type PasteResult,
   type PerformerGroup,
+  type SetClip,
   type SketchKind,
   type PerformerPatch,
   type RosterImportResult,
@@ -43,7 +46,7 @@ const MUTATING = [
   "undo", "redo", "beginGesture", "addPerformerAt", "moveSelected", "deleteSelected",
   "addSet", "duplicateSet", "deleteSet", "renameSet", "setDuration", "renameShow", "patchShow",
   "addProp", "updateProp", "moveProp", "deleteProp",
-  "updatePerformer", "addGroup", "updateGroup", "deleteGroup", "assignGroup", "importRoster", "setSetNotes", "addSketch", "deleteSketch",
+  "updatePerformer", "addGroup", "updateGroup", "deleteGroup", "assignGroup", "importRoster", "setSetNotes", "addSketch", "deleteSketch", "pasteSets",
 ] as const;
 
 function lockMutations(actions: EditorState): EditorState {
@@ -114,6 +117,8 @@ interface EditorState {
   /** Tambah sketsa di set aktif; mengembalikan id, atau null jika terlalu pendek. */
   addSketch(kind: SketchKind, points: Point[]): string | null;
   deleteSketch(id: string): void;
+  /** Tempel set dari clipboard setelah set aktif (satu entri undo); set pertama yang ditempel jadi aktif. */
+  pasteSets(clip: SetClip): PasteResult;
 }
 
 function pushHistory(s: EditorState, next: Show): Partial<EditorState> {
@@ -252,6 +257,14 @@ export const useEditor = create<EditorState>((set) => lockMutations({
   },
   deleteSketch: (id) =>
     set((s) => pushHistory(s, { ...s.show, sets: s.show.sets.map((x) => (x.id === s.currentSetId ? removeSketchFrom(x, id) : x)) })),
+
+  pasteSets: (clip) => {
+    const s0 = useEditor.getState();
+    const res = opPasteSets(s0.show, s0.currentSetId, clip);
+    if (res.show === s0.show) return res;
+    set((s) => ({ ...pushHistory(s, res.show), currentSetId: res.insertedSetIds[0] ?? s.currentSetId }));
+    return res;
+  },
 
   patchShow: (patch) => set((s) => pushHistory(s, { ...s.show, ...patch })),
 }));

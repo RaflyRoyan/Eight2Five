@@ -10,3 +10,5 @@ export * from "./fieldCheck";
 export * from "./props";
 export * from "./roster";
 export * from "./sketch";
+export * from "./clipboard";
+export * from "./stride";

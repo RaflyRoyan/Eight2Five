@@ -42,7 +42,7 @@ export function deletePerformers(show: Show, ids: string[]): Show {
   };
 }
 
-function recount(sets: DrillSet[]): DrillSet[] {
+export function recount(sets: DrillSet[]): DrillSet[] {
   let c = 0;
   return sets.map((s) => {
     const out = { ...s, startCount: c };
@@ -72,6 +72,8 @@ function insertSetAfter(show: Show, afterId: string, id: string, isDuplicate: bo
     positions: Object.fromEntries(Object.entries(src.positions).map(([k, p]) => [k, { ...p }])),
     propPlacements: Object.fromEntries(Object.entries(src.propPlacements ?? {}).map(([k, p]) => [k, { ...p }])),
   };
+  if (isDuplicate && src.notes) copy.notes = src.notes;
+  if (isDuplicate && src.sketches?.length) copy.sketches = src.sketches.map((k) => ({ ...k, id: `${k.id}-c${Math.random().toString(36).slice(2, 6)}`, points: k.points.map((q) => ({ ...q })) }));
   const sets = [...show.sets.slice(0, idx + 1), copy, ...show.sets.slice(idx + 1)];
   return { ...show, sets: recount(sets) };
 }

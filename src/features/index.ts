@@ -13,3 +13,5 @@ import "./field-panel";
 import "./props-panel";
 import "./roster-panel";
 import "./export-csv";
+import "./set-clipboard";
+import "./stride-zones";

@@ -11,6 +11,9 @@ interface UiState {
   selectProp(id: string | null): void;
   grid: boolean;
   toggleGrid(): void;
+  /** Warna zona langkah (N-to-5) pada transisi ke set aktif; alat bantu tampilan (D43). */
+  strideZones: boolean;
+  toggleStrideZones(): void;
   /** Grup yang disembunyikan/dikunci saat mengedit (tidak disimpan; tidak berlaku di playback/export). Kunci "__none__" = tanpa grup. */
   hiddenGroups: string[];
   lockedGroups: string[];
@@ -31,6 +34,8 @@ export const useUi = create<UiState>((set) => ({
   selectProp: (selectedPropId) => set({ selectedPropId }),
   grid: true,
   toggleGrid: () => set((s) => ({ grid: !s.grid })),
+  strideZones: false,
+  toggleStrideZones: () => set((s) => ({ strideZones: !s.strideZones })),
   hiddenGroups: [],
   lockedGroups: [],
   toggleGroupHidden: (k) => set((s) => ({ hiddenGroups: s.hiddenGroups.includes(k) ? s.hiddenGroups.filter((x) => x !== k) : [...s.hiddenGroups, k] })),
