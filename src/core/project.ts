@@ -16,6 +16,7 @@ export function createEmptyShow(name = "Untitled Show"): Show {
     field: presetField("football"),
     hashStandard: "college",
     performers: [],
+    groups: [],
     props: [],
     sets: [{ id: "set-1", name: "Set 1", startCount: 0, durationCounts: 8, positions: {} }],
     audio: null,
@@ -54,11 +55,18 @@ function v2ToV3(show: unknown): unknown {
   };
 }
 
+/** v3 → v4: tambah groups (kosong); name/groupId/notes opsional. */
+function v3ToV4(show: unknown): unknown {
+  if (!isObject(show)) return show;
+  return { ...show, groups: [] };
+}
+
 /** Migrasi bertahap: tiap versi lama → versi berikutnya. */
 function migrate(file: { version: number; show: unknown }): { version: number; show: unknown } {
   let f = file;
   if (f.version === 1) f = { version: 2, show: v1ToV2(f.show) };
   if (f.version === 2) f = { version: 3, show: v2ToV3(f.show) };
+  if (f.version === 3) f = { version: 4, show: v3ToV4(f.show) };
   return f;
 }
 
@@ -115,10 +123,17 @@ function assertShow(s: unknown): asserts s is Show {
     }
   }
   if (!Array.isArray(s.sets) || s.sets.length === 0) throw new Error("Format file tidak valid: sets");
+  if (!Array.isArray(s.groups)) throw new Error("Format file tidak valid: groups");
+  for (const g of s.groups) {
+    if (!isObject(g) || typeof g.id !== "string" || typeof g.name !== "string" || typeof g.color !== "string") throw new Error("Format file tidak valid: grup");
+  }
+  const groupIds = new Set((s.groups as Array<{ id: string }>).map((g) => g.id));
   for (const p of s.performers) {
     if (!isObject(p) || typeof p.id !== "string" || typeof p.label !== "string" || typeof p.color !== "string") {
       throw new Error("Format file tidak valid: performer");
     }
+    if ((p.name !== undefined && typeof p.name !== "string") || (p.instrument !== undefined && typeof p.instrument !== "string")) throw new Error("Format file tidak valid: performer (nama/instrumen)");
+    if (p.groupId !== undefined && (typeof p.groupId !== "string" || !groupIds.has(p.groupId))) throw new Error("Format file tidak valid: performer (grup tidak dikenal)");
   }
   for (const set of s.sets) {
     if (!isObject(set) || typeof set.id !== "string" || typeof set.name !== "string" || !isObject(set.positions)) {
@@ -127,6 +142,7 @@ function assertShow(s: unknown): asserts s is Show {
     if (!Number.isFinite(set.startCount) || !Number.isFinite(set.durationCounts)) {
       throw new Error("Format file tidak valid: startCount/durationCounts set");
     }
+    if (set.notes !== undefined && typeof set.notes !== "string") throw new Error("Format file tidak valid: catatan set");
     if (set.propPlacements !== undefined) {
       if (!isObject(set.propPlacements)) throw new Error("Format file tidak valid: propPlacements");
       for (const pl of Object.values(set.propPlacements)) {

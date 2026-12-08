@@ -31,7 +31,7 @@ function mkShow(sets: Array<{ dur?: number; pos: Record<string, Point> }>, ids =
     return set;
   });
   return {
-    name: "Test Show", tempo: 120, timeSignature: { beats: 4, unit: 4 }, tempoMap: [], rehearsalMarks: [], field: presetField("football"), props: [],
+    name: "Test Show", tempo: 120, timeSignature: { beats: 4, unit: 4 }, tempoMap: [], rehearsalMarks: [], field: presetField("football"), props: [], groups: [],
     hashStandard: "college", performers, sets: ds, audio: null, validation: DEFAULT_VALIDATION, ...extra,
   };
 }

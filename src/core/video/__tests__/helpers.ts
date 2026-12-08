@@ -15,7 +15,7 @@ export const mkShow = (sets: DrillSet[], patch: Partial<Show> = {}): Show => ({
   timeSignature: { beats: 4, unit: 4 },
   tempoMap: [],
   rehearsalMarks: [],
-  field: presetField("football"), props: [],
+  field: presetField("football"), props: [], groups: [],
   hashStandard: "college",
   performers: [
     { id: "p", label: "A1", color: "#ff0000" },

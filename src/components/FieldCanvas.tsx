@@ -1,7 +1,7 @@
 import Konva from "konva";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Circle, Layer, Rect, Stage } from "react-konva";
-import type { Point } from "../core";
+import { groupKey, type Point } from "../core";
 import { PX_PER_YARD, fieldPixelSize, pxToYard, yardToPx } from "../render/coords";
 import { selectCurrentSet, useEditor } from "../store/editor";
 import { usePlayback } from "../store/slots/playback";
@@ -35,6 +35,8 @@ export function FieldCanvas() {
   const selection = useEditor((s) => s.selection);
   const tool = useUi((s) => s.tool);
   const grid = useUi((s) => s.grid);
+  const hiddenGroups = useUi((s) => s.hiddenGroups);
+  const lockedGroups = useUi((s) => s.lockedGroups);
   const layers = useRegistry((s) => s.canvasLayers);
   const overlays = useRegistry((s) => s.canvasOverlays);
   const locked = usePlayback((s) => s.status !== "stopped");
@@ -145,8 +147,10 @@ export function FieldCanvas() {
     const x1 = Math.max(marquee.x1, marquee.x2);
     const y0 = Math.min(marquee.y1, marquee.y2);
     const y1 = Math.max(marquee.y1, marquee.y2);
+    const free = new Set(show.performers.filter((p) => !hiddenGroups.includes(groupKey(p)) && !lockedGroups.includes(groupKey(p))).map((p) => p.id));
     const ids = Object.entries(current.positions)
-      .filter(([, p]) => {
+      .filter(([id, p]) => {
+        if (!free.has(id)) return false;
         const q = yardToPx(p, ft);
         return q.x >= x0 && q.x <= x1 && q.y >= y0 && q.y <= y1;
       })
@@ -163,7 +167,9 @@ export function FieldCanvas() {
 
   const onPerfDragStart = useCallback((id: string, node: Konva.Node) => {
     const st = useEditor.getState();
-    const ids = st.selection.includes(id) ? st.selection : [id];
+    const { lockedGroups: lk, hiddenGroups: hd } = useUi.getState();
+    const frozen = new Set(st.show.performers.filter((p) => lk.includes(groupKey(p)) || hd.includes(groupKey(p))).map((p) => p.id));
+    const ids = (st.selection.includes(id) ? st.selection : [id]).filter((i) => !frozen.has(i));
     const layer = node.getLayer()!;
     const start = new Map<string, Point>();
     for (const i of ids) {
@@ -198,7 +204,7 @@ export function FieldCanvas() {
   }, []);
 
   const selectedSet = useMemo(() => new Set(selection), [selection]);
-  const performers = show.performers.filter((p) => current.positions[p.id]);
+  const performers = show.performers.filter((p) => current.positions[p.id] && !hiddenGroups.includes(groupKey(p)));
   const ghosts = prev ? show.performers.filter((p) => prev.positions[p.id]) : [];
   const f = fieldPixelSize(ft);
 
@@ -238,7 +244,7 @@ export function FieldCanvas() {
               x={yardToPx(current.positions[p.id], ft).x}
               y={yardToPx(current.positions[p.id], ft).y}
               selected={selectedSet.has(p.id)}
-              draggable={!locked}
+              draggable={!locked && !lockedGroups.includes(groupKey(p))}
               onDragStart={onPerfDragStart}
               onDragMove={onPerfDragMove}
               onDragEnd={onPerfDragEnd}

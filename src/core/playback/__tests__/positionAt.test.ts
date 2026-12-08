@@ -9,7 +9,7 @@ const set = (id: string, startCount: number, durationCounts: number, positions: 
 });
 const mk = (sets: DrillSet[]): Show =>
   ({
-    name: "t", tempo: 120, timeSignature: { beats: 4, unit: 4 }, tempoMap: [], rehearsalMarks: [], field: presetField("football"), props: [],
+    name: "t", tempo: 120, timeSignature: { beats: 4, unit: 4 }, tempoMap: [], rehearsalMarks: [], field: presetField("football"), props: [], groups: [],
     hashStandard: "college", performers: [], sets, audio: null,
     validation: { minDistanceYards: 1, minStepsToFive: 6, checkBounds: true },
   }) as Show;

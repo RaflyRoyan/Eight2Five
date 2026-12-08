@@ -30,6 +30,7 @@ export const PerformerNode = memo(function PerformerNode(p: PerformerNodeProps) 
       onMouseDown={(e) => {
         if (e.evt.button !== 0) return;
         e.cancelBubble = true;
+        if (!p.draggable) return; // dikunci (grup) atau playback: tidak bisa dipilih
         const st = useEditor.getState();
         if (e.evt.shiftKey) {
           st.setSelection(st.selection.includes(p.id) ? st.selection.filter((i) => i !== p.id) : [...st.selection, p.id]);

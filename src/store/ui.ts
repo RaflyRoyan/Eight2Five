@@ -11,6 +11,12 @@ interface UiState {
   selectProp(id: string | null): void;
   grid: boolean;
   toggleGrid(): void;
+  /** Grup yang disembunyikan/dikunci saat mengedit (tidak disimpan; tidak berlaku di playback/export). Kunci "__none__" = tanpa grup. */
+  hiddenGroups: string[];
+  lockedGroups: string[];
+  toggleGroupHidden(key: string): void;
+  toggleGroupLocked(key: string): void;
+  clearGroupFlags(): void;
   /** Naikkan nilai ini untuk meminta kanvas fit-to-view. */
   fitRequest: number;
   requestFit(): void;
@@ -25,6 +31,11 @@ export const useUi = create<UiState>((set) => ({
   selectProp: (selectedPropId) => set({ selectedPropId }),
   grid: true,
   toggleGrid: () => set((s) => ({ grid: !s.grid })),
+  hiddenGroups: [],
+  lockedGroups: [],
+  toggleGroupHidden: (k) => set((s) => ({ hiddenGroups: s.hiddenGroups.includes(k) ? s.hiddenGroups.filter((x) => x !== k) : [...s.hiddenGroups, k] })),
+  toggleGroupLocked: (k) => set((s) => ({ lockedGroups: s.lockedGroups.includes(k) ? s.lockedGroups.filter((x) => x !== k) : [...s.lockedGroups, k] })),
+  clearGroupFlags: () => set({ hiddenGroups: [], lockedGroups: [] }),
   fitRequest: 0,
   requestFit: () => set((s) => ({ fitRequest: s.fitRequest + 1 })),
   zoomRequest: null,

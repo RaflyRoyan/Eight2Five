@@ -8,12 +8,21 @@ import {
   duplicateSet as opDuplicateSet,
   movePerformers as opMovePerformers,
   updateSet as opUpdateSet,
+  addGroup as opAddGroup,
+  applyRosterCsv,
+  assignGroup as opAssignGroup,
+  deleteGroup as opDeleteGroup,
+  updateGroup as opUpdateGroup,
+  updatePerformer as opUpdatePerformer,
   addProp as opAddProp,
   deleteProp as opDeleteProp,
   moveProp as opMoveProp,
   updateProp as opUpdateProp,
   newId,
   type DrillSet,
+  type PerformerGroup,
+  type PerformerPatch,
+  type RosterImportResult,
   type Point,
   type Prop,
   type PropPlacement,
@@ -30,6 +39,7 @@ const MUTATING = [
   "undo", "redo", "beginGesture", "addPerformerAt", "moveSelected", "deleteSelected",
   "addSet", "duplicateSet", "deleteSet", "renameSet", "setDuration", "renameShow", "patchShow",
   "addProp", "updateProp", "moveProp", "deleteProp",
+  "updatePerformer", "addGroup", "updateGroup", "deleteGroup", "assignGroup", "importRoster", "setSetNotes",
 ] as const;
 
 function lockMutations(actions: EditorState): EditorState {
@@ -79,7 +89,7 @@ interface EditorState {
   setSelection(ids: string[]): void;
   renameShow(name: string): void;
   /** Ubah field Show tingkat atas (audio, validation, tempoMap, ...) dengan satu entri undo. Tidak boleh mengubah performers/sets. */
-  patchShow(patch: Partial<Omit<Show, "performers" | "sets" | "props">>): void;
+  patchShow(patch: Partial<Omit<Show, "performers" | "groups" | "sets" | "props">>): void;
   // properti panggung (D37)
   /** Tambah properti di tengah area kerja pada set aktif (dan sesudahnya); mengembalikan id-nya. */
   addProp(shape: PropShape): string | null;
@@ -87,6 +97,16 @@ interface EditorState {
   /** Pindah/putar properti pada set aktif (satu entri undo). */
   moveProp(id: string, patch: Partial<PropPlacement>): void;
   deleteProp(id: string): void;
+  // roster dan grup (D38)
+  updatePerformer(id: string, patch: PerformerPatch): void;
+  addGroup(name: string): string;
+  updateGroup(id: string, patch: Partial<Pick<PerformerGroup, "name" | "color">>): void;
+  deleteGroup(id: string): void;
+  /** Masukkan performer ke grup (null = lepas dari grup). */
+  assignGroup(ids: string[], groupId: string | null): void;
+  /** Terapkan CSV daftar performer; mengembalikan ringkasan (satu entri undo). */
+  importRoster(csv: string): RosterImportResult;
+  setSetNotes(id: string, notes: string): void;
 }
 
 function pushHistory(s: EditorState, next: Show): Partial<EditorState> {
@@ -200,6 +220,22 @@ export const useEditor = create<EditorState>((set) => lockMutations({
   updateProp: (id, patch) => set((s) => pushHistory(s, opUpdateProp(s.show, id, patch))),
   moveProp: (id, patch) => set((s) => pushHistory(s, opMoveProp(s.show, s.currentSetId, id, patch))),
   deleteProp: (id) => set((s) => pushHistory(s, opDeleteProp(s.show, id))),
+
+  updatePerformer: (id, patch) => set((s) => pushHistory(s, opUpdatePerformer(s.show, id, patch))),
+  addGroup: (name) => {
+    const id = newId("grp");
+    set((s) => pushHistory(s, opAddGroup(s.show, name, id)));
+    return id;
+  },
+  updateGroup: (id, patch) => set((s) => pushHistory(s, opUpdateGroup(s.show, id, patch))),
+  deleteGroup: (id) => set((s) => pushHistory(s, opDeleteGroup(s.show, id))),
+  assignGroup: (ids, groupId) => set((s) => pushHistory(s, opAssignGroup(s.show, ids, groupId))),
+  importRoster: (csv) => {
+    const res = applyRosterCsv(useEditor.getState().show, csv);
+    set((s) => pushHistory(s, res.show));
+    return res;
+  },
+  setSetNotes: (id, notes) => set((s) => pushHistory(s, opUpdateSet(s.show, id, { notes }))),
 
   patchShow: (patch) => set((s) => pushHistory(s, { ...s.show, ...patch })),
 }));

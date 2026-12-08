@@ -63,8 +63,20 @@ export interface Point {
 
 export interface Performer {
   id: string;
+  /** Kode singkat di kanvas/chart (mis. "A1"). */
   label: string;
+  /** Nama orang (v4). */
+  name?: string;
   instrument?: string;
+  color: string;
+  /** Grup (v4); satu grup per performer (D38). */
+  groupId?: string;
+}
+
+/** Grup performer (Brass, Guard, ...); v4. */
+export interface PerformerGroup {
+  id: string;
+  name: string;
   color: string;
 }
 
@@ -78,6 +90,8 @@ export interface DrillSet {
   positions: Positions;
   /** Posisi properti pada set ini (v3). Kosong/tidak ada = properti tidak ditaruh di set ini. */
   propPlacements?: Record<string, PropPlacement>;
+  /** Catatan set (v4). */
+  notes?: string;
 }
 
 export interface TimeSignature {
@@ -127,6 +141,8 @@ export interface Show {
   field: FieldConfig;
   hashStandard: HashStandard;
   performers: Performer[];
+  /** Grup performer (v4). */
+  groups: PerformerGroup[];
   /** Properti panggung (v3). */
   props: Prop[];
   sets: DrillSet[];
@@ -134,7 +150,7 @@ export interface Show {
   validation: ValidationSettings;
 }
 
-export const CURRENT_VERSION = 3;
+export const CURRENT_VERSION = 4;
 
 /** Isi file .drill di disk. */
 export interface DrillFile {

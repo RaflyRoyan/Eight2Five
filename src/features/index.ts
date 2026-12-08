@@ -11,3 +11,4 @@ import "./export-video";
 import "./tempo-panel";
 import "./field-panel";
 import "./props-panel";
+import "./roster-panel";

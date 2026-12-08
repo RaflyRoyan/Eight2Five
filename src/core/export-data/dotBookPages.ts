@@ -62,7 +62,7 @@ export function buildDotBookPage(show: Show, paper: PaperSize, group: PerformerR
   items.push({ kind: "text", x: width - PAGE_MARGIN, y: PAGE_MARGIN + 14, text: "Dot Book", size: 10, align: "right", color: "#666666" });
   const inst = group.performer.instrument ? ` (${group.performer.instrument})` : "";
   const cont = total > 1 ? `  -  bagian ${pageIndex + 1}/${total}` : "";
-  items.push({ kind: "text", x: PAGE_MARGIN, y: PAGE_MARGIN + 32, text: `Performer ${group.performer.label}${inst}${cont}`, size: 11, bold: true, color: "#111111", tag: "header-performer" });
+  items.push({ kind: "text", x: PAGE_MARGIN, y: PAGE_MARGIN + 32, text: `Performer ${group.performer.label}${group.performer.name ? ` - ${group.performer.name}` : ""}${inst}${cont}`, size: 11, bold: true, color: "#111111", tag: "header-performer" });
 
   let y = PAGE_MARGIN + TITLE_BLOCK_H;
   const colX: number[] = [];
