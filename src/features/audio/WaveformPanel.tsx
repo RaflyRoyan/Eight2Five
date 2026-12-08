@@ -11,6 +11,7 @@ import {
   zoomAt,
   type WaveView,
 } from "../../core/audio";
+import { detectTempo, type BeatEstimate } from "../../core/audio";
 import { showEndCount } from "../../core/playback/positionAt";
 import { createTempoMap, displayCount } from "../../core/tempo";
 import { useEditor } from "../../store/editor";
@@ -31,6 +32,7 @@ export function WaveformPanel() {
   const show = useEditor((s) => s.show);
   const playing = usePlayback((s) => s.status === "playing");
   const [msg, setMsg] = useState<string | null>(null);
+  const [est, setEst] = useState<BeatEstimate | null>(null);
   const [offsetText, setOffsetText] = useState("0");
   const [width, setWidth] = useState(600);
   const [view, setView] = useState<WaveView | null>(null);
@@ -198,12 +200,46 @@ export function WaveformPanel() {
             <button className={btn} disabled={!ready || playing} title="Putar dari count 1 selama 6 detik. Nyalakan Metronom untuk membandingkan klik dengan audio." onClick={() => m.previewFromStart(6)}>
               Uji offset
             </button>
+            <button
+              className={btn}
+              disabled={!ready || playing || !track?.peaks}
+              title="Perkirakan BPM dan ketukan pertama dari audio (algoritma lokal, hasil bisa meleset; periksa lalu terapkan)"
+              onClick={() => {
+                const r = track?.peaks ? detectTempo(track.peaks) : null;
+                setEst(r);
+                setMsg(r ? null : "Ketukan tidak terdeteksi (audio terlalu pendek, diam, atau tanpa ketukan jelas). Atur tempo manual.");
+              }}
+            >
+              Deteksi tempo
+            </button>
           </>
         )}
         <button className={btn} onClick={() => setView(null)} title="Tampilkan seluruh pertunjukan">
           Fit
         </button>
       </div>
+      {est && (
+        <div className="flex flex-wrap items-center gap-2 rounded bg-gray-800 px-2 py-1 text-xs">
+          <span>
+            Perkiraan <b>{est.bpm} BPM</b>, ketukan pertama di <b>{est.firstBeatSeconds.toFixed(3)} s</b>, keyakinan {Math.round(est.confidence * 100)}%
+            {est.confidence < 0.3 && " (rendah, periksa manual)"}
+            {show.tempoMap.length > 0 && ". Hanya tempo awal yang diubah; perubahan tempo di tengah lagu tidak disentuh"}
+          </span>
+          <button
+            className={btn}
+            disabled={playing}
+            title="Atur tempo awal dan offset audio sekaligus (satu langkah undo). Count 1 jatuh di ketukan pertama."
+            onClick={() => {
+              if (!show.audio) return;
+              useEditor.getState().patchShow({ tempo: est.bpm, audio: { ...show.audio, offsetSeconds: est.firstBeatSeconds } });
+              setEst(null);
+            }}
+          >
+            Terapkan
+          </button>
+          <button className={btn} onClick={() => setEst(null)}>Batal</button>
+        </div>
+      )}
       {(msg || error) && <div className="text-xs text-amber-300">{msg ?? error}</div>}
       <div ref={hostRef} className="relative w-full" style={{ height: HEIGHT }}>
         <canvas
