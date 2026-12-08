@@ -135,6 +135,18 @@ function drawField(items: Primitive[], l: FieldLayout, fieldType: FieldRef, hash
   items.push({ kind: "rect", x: tl.x, y: tl.y, w, h, stroke: C.border, strokeWidth: 1, tag: "boundary" });
 }
 
+/**
+ * Latar lapangan statis (rumput, garis, angka, area tim, garis panduan, grid opsional) sebagai primitif dalam piksel
+ * dengan skala `scale` px/yard, origin kiri-atas, y ke bawah. Dipakai viewer HTML; tampilannya sama dengan drill chart PDF.
+ */
+export function buildFieldBackground(show: Show, scale = 10, showGrid = true): { width: number; height: number; items: Primitive[] } {
+  const { width: fieldW, height: fieldH } = getFieldSpec(show.field);
+  const l: FieldLayout = { pageW: fieldW * scale, pageH: fieldH * scale, scale, originX: 0, originY: 0, fieldW, fieldH };
+  const items: Primitive[] = [];
+  drawField(items, l, show.field, show.hashStandard, showGrid);
+  return { width: l.pageW, height: l.pageH, items };
+}
+
 const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
 export const safeColor = (c: string | undefined, fallback = "#444444"): string => (c && HEX.test(c) ? c : fallback);
 

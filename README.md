@@ -53,6 +53,7 @@ src-tauri/         sisi Rust tipis: window + plugin dialog/fs + capabilities
 - Validasi (tabrakan, ukuran langkah, keluar lapangan, jalur menyilang): `docs/packages/validation.md`
 - Export video MP4 (WebCodecs): `docs/packages/export-video.md`
 - Lapangan kustom, area tim, garis panduan A/B/C, properti panggung, grid: `docs/packages/field-props.md`
+- Gelombang fitur Pyware (grup performer, CSV, lembar produksi, alat pivot/spiral/sketsa, salin set, zona langkah, deteksi tempo, viewer HTML): `docs/packages/pyware-features.md`
 
 ## Dokumen proyek
 

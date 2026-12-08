@@ -12,3 +12,4 @@ export * from "./roster";
 export * from "./sketch";
 export * from "./clipboard";
 export * from "./stride";
+export * from "./viewer/html";

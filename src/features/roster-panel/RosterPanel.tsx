@@ -3,7 +3,6 @@ import { UNGROUPED, groupKey } from "../../core";
 import { useEditor } from "../../store/editor";
 import { useUi } from "../../store/ui";
 import { exportRosterCsv, importRosterCsv } from "./csv";
-import { useRosterUi } from "./rosterUi";
 
 const cell = "w-full select-text rounded border border-gray-700 bg-gray-900 px-1 py-0.5 text-xs text-gray-100";
 const btn = "rounded bg-gray-700 px-2 py-1 text-xs hover:bg-gray-600 disabled:opacity-40";
@@ -70,7 +69,6 @@ export function RosterPanel() {
   const selection = useEditor((s) => s.selection);
   const hidden = useUi((s) => s.hiddenGroups);
   const locked = useUi((s) => s.lockedGroups);
-  const notice = useRosterUi((s) => s.notice);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const ed = useEditor.getState;
@@ -138,7 +136,6 @@ export function RosterPanel() {
         <button type="button" className={btn} onClick={() => void importRosterCsv()} title="Cocokkan lewat kolom kode: kode, nama, instrumen, grup">Impor CSV</button>
         <button type="button" className={btn} onClick={() => void exportRosterCsv()}>Ekspor CSV</button>
       </div>
-      {notice && <p className="rounded bg-gray-900 px-2 py-1 text-xs text-gray-300" role="status">{notice}</p>}
       {open && (
         <div className="space-y-1">
           <input className={cell} placeholder="Cari kode, nama, instrumen" value={query} onChange={(e) => setQuery(e.target.value)} />
