@@ -70,8 +70,14 @@ export function ShapeLayer() {
   };
 
   const refreshPreview = (g: Gesture, tool: Exclude<typeof active, null | "place">) => {
+    const settings = useToolStore.getState().settings;
+    if (tool === "sketch") {
+      const pts = settings.sketchKind === "free" && g.path ? g.path : [g.start, g.end];
+      setPreview({ dots: [], guide: pts.flatMap((p) => { const q = yardToPx(p, ft); return [q.x, q.y]; }) });
+      return;
+    }
     const { ids, positions } = activeSelection();
-    const after = shapeFromGesture(tool, positions, ids, g, useToolStore.getState().settings);
+    const after = shapeFromGesture(tool, positions, ids, g, settings);
     const guidePts = tool === "freehand" && g.path ? g.path : [g.start, g.end];
     setPreview({
       dots: ids.map((id) => yardToPx(after[id], ft)),
@@ -89,6 +95,11 @@ export function ShapeLayer() {
     setPreview(null);
     if (!g || !tool || tool === "place") return;
     const settings = useToolStore.getState().settings;
+    if (tool === "sketch") {
+      const pts = settings.sketchKind === "free" && g.path ? g.path : [g.start, g.end];
+      useEditor.getState().addSketch(settings.sketchKind, pts);
+      return;
+    }
     applyToSelection((positions, ids) => shapeFromGesture(tool, positions, ids, g, settings));
   }, []);
 
@@ -131,7 +142,7 @@ export function ShapeLayer() {
     const p = toYard(e.target.getStage()!, true);
     if (!p) return;
     g.end = p;
-    if (active === "freehand") {
+    if (active === "freehand" || (active === "sketch" && useToolStore.getState().settings.sketchKind === "free")) {
       const last = g.path![g.path!.length - 1];
       if (Math.hypot(p.x - last.x, p.y - last.y) >= MIN_FREEHAND_STEP_YD) g.path!.push(p);
     }

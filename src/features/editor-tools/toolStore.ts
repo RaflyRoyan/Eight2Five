@@ -9,7 +9,8 @@ import {
 import type { HashStandard } from "../../core/model";
 
 /** "place" = klik kanvas untuk menempatkan `pendingFormation` (milik library formasi). */
-export type ActiveTool = ShapeToolId | "place" | null;
+/** "sketch" = gambar garis bantu (bukan menggerakkan performer). */
+export type ActiveTool = ShapeToolId | "place" | "sketch" | null;
 
 interface ToolState {
   active: ActiveTool;

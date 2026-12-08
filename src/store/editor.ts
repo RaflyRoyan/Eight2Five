@@ -9,6 +9,9 @@ import {
   movePerformers as opMovePerformers,
   updateSet as opUpdateSet,
   addGroup as opAddGroup,
+  addSketchTo,
+  removeSketchFrom,
+  makeSketch,
   applyRosterCsv,
   assignGroup as opAssignGroup,
   deleteGroup as opDeleteGroup,
@@ -21,6 +24,7 @@ import {
   newId,
   type DrillSet,
   type PerformerGroup,
+  type SketchKind,
   type PerformerPatch,
   type RosterImportResult,
   type Point,
@@ -39,7 +43,7 @@ const MUTATING = [
   "undo", "redo", "beginGesture", "addPerformerAt", "moveSelected", "deleteSelected",
   "addSet", "duplicateSet", "deleteSet", "renameSet", "setDuration", "renameShow", "patchShow",
   "addProp", "updateProp", "moveProp", "deleteProp",
-  "updatePerformer", "addGroup", "updateGroup", "deleteGroup", "assignGroup", "importRoster", "setSetNotes",
+  "updatePerformer", "addGroup", "updateGroup", "deleteGroup", "assignGroup", "importRoster", "setSetNotes", "addSketch", "deleteSketch",
 ] as const;
 
 function lockMutations(actions: EditorState): EditorState {
@@ -107,6 +111,9 @@ interface EditorState {
   /** Terapkan CSV daftar performer; mengembalikan ringkasan (satu entri undo). */
   importRoster(csv: string): RosterImportResult;
   setSetNotes(id: string, notes: string): void;
+  /** Tambah sketsa di set aktif; mengembalikan id, atau null jika terlalu pendek. */
+  addSketch(kind: SketchKind, points: Point[]): string | null;
+  deleteSketch(id: string): void;
 }
 
 function pushHistory(s: EditorState, next: Show): Partial<EditorState> {
@@ -236,6 +243,15 @@ export const useEditor = create<EditorState>((set) => lockMutations({
     return res;
   },
   setSetNotes: (id, notes) => set((s) => pushHistory(s, opUpdateSet(s.show, id, { notes }))),
+
+  addSketch: (kind, points) => {
+    const sk = makeSketch(kind, points, newId("sk"));
+    if (!sk) return null;
+    set((s) => pushHistory(s, { ...s.show, sets: s.show.sets.map((x) => (x.id === s.currentSetId ? addSketchTo(x, sk) : x)) }));
+    return sk.id;
+  },
+  deleteSketch: (id) =>
+    set((s) => pushHistory(s, { ...s.show, sets: s.show.sets.map((x) => (x.id === s.currentSetId ? removeSketchFrom(x, id) : x)) })),
 
   patchShow: (patch) => set((s) => pushHistory(s, { ...s.show, ...patch })),
 }));

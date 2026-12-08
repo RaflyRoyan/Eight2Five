@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
-import { alignOp, distributeOp, flipOp, rotateOp, scaleOp, snapPositions, type AlignMode } from "../../core/shapes";
+import { alignOp, counterMarchOp, distributeOp, flipOp, morphOp, pivotOp, pushOp, rotateOp, scaleOp, snapPositions, staggerOp, type AlignMode, type PivotAbout } from "../../core/shapes";
+import { useState } from "react";
+import { fillSketch } from "../../core/sketch";
+import { selectCurrentSet } from "../../store/editor";
 import { useEditor } from "../../store/editor";
 import { applyToSelection } from "./apply";
 import { snapOptions, useToolStore } from "./toolStore";
@@ -53,13 +56,16 @@ export function ShapePanel() {
   const hashStandard = useEditor((s) => s.show.hashStandard);
   const fieldType = useEditor((s) => s.show.field);
   const showShapeSettings = t.active !== null && t.active !== "place";
+  const sketches = useEditor((s) => selectCurrentSet(s).sketches);
   const off = selCount === 0;
 
   return (
     <div className="space-y-3 border-t border-gray-700 p-3">
       <h3 className="text-sm font-semibold text-gray-200">Bentuk &amp; operasi</h3>
       <p className="text-xs text-gray-400">
-        {t.active && t.active !== "place"
+        {t.active === "sketch"
+          ? "Sketsa: drag di kanvas untuk menggambar garis bantu (Esc = batal). Isi dengan performer terpilih lewat daftar sketsa di bawah."
+          : t.active && t.active !== "place"
           ? `Alat aktif: ${t.active}. Drag di kanvas untuk menerapkan ke ${selCount} performer terpilih (Esc = batal).`
           : "Pilih performer, lalu pilih alat bentuk di rail kiri atau pakai operasi di bawah."}
       </p>
@@ -99,6 +105,29 @@ export function ShapePanel() {
                 <Num value={t.settings.blockCols} min={1} onChange={(v) => t.patchSettings({ blockCols: Math.max(1, Math.round(v)) })} />
               </Row>
             </>
+          )}
+          {t.active === "sketch" && (
+            <Row label="Jenis sketsa">
+              <select
+                className="rounded bg-gray-800 px-1 py-0.5 text-gray-100"
+                value={t.settings.sketchKind}
+                onChange={(e) => t.patchSettings({ sketchKind: e.target.value === "free" ? "free" : e.target.value === "circle" ? "circle" : "line" })}
+              >
+                <option value="line">Garis</option>
+                <option value="free">Bebas</option>
+                <option value="circle">Lingkaran</option>
+              </select>
+            </Row>
+          )}
+          {t.active === "spiral" && (
+            <Row label="Putaran">
+              <Num value={t.settings.spiralTurns} min={0.25} max={10} step={0.25} onChange={(v) => t.patchSettings({ spiralTurns: v })} />
+            </Row>
+          )}
+          {t.active === "polygon" && (
+            <Row label="Jumlah sisi">
+              <Num value={t.settings.polygonSides} min={3} max={24} onChange={(v) => t.patchSettings({ polygonSides: Math.round(v) })} />
+            </Row>
           )}
           {t.active === "bezier" && (
             <>
@@ -163,6 +192,23 @@ export function ShapePanel() {
         </div>
       </div>
 
+      {sketches && sketches.length > 0 && (
+        <div>
+          <div className="mb-1 text-xs text-gray-400">Sketsa di set ini</div>
+          <ul className="space-y-1">
+            {sketches.map((sk, i) => (
+              <li key={sk.id} className="flex items-center gap-1 text-xs text-gray-300">
+                <span className="flex-1">{sk.kind === "line" ? "Garis" : sk.kind === "circle" ? "Lingkaran" : "Bebas"} {i + 1}</span>
+                <button className={b} disabled={off} title="Sebar performer terpilih sepanjang sketsa" onClick={() => applyToSelection((p, ids) => fillSketch(p, ids, sk))}>Isi performer</button>
+                <button className={b} onClick={() => useEditor.getState().deleteSketch(sk.id)}>Hapus</button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <MovesSection off={off} />
+
       <div>
         <div className="mb-1 text-xs text-gray-400">Snap posisi terpilih (sesuai toggle Grid/Yard/Hash)</div>
         <button
@@ -172,6 +218,64 @@ export function ShapePanel() {
         >
           Snap sekarang
         </button>
+      </div>
+    </div>
+  );
+}
+
+/** Gerakan tradisional dan alat geser: pivot (slant/flank), counter march, stagger, geser tepat, morph (D40). */
+function MovesSection({ off }: { off: boolean }) {
+  const [about, setAbout] = useState<PivotAbout>("first");
+  const [degrees, setDegrees] = useState(45);
+  const [stagger, setStagger] = useState(1.25);
+  const [dx, setDx] = useState(0);
+  const [dy, setDy] = useState(0);
+  const [morph, setMorph] = useState(50);
+  const prev = useEditor((s) => {
+    const i = s.show.sets.findIndex((x) => x.id === selectCurrentSet(s).id);
+    return i > 0 ? s.show.sets[i - 1] : null;
+  });
+  return (
+    <div className="space-y-2">
+      <div>
+        <div className="mb-1 text-xs text-gray-400">Pivot (slant 45°, flank 90°)</div>
+        <Row label="Poros">
+          <select className="rounded bg-gray-800 px-1 py-0.5 text-gray-100" value={about} onChange={(e) => setAbout(e.target.value as PivotAbout)}>
+            <option value="first">Performer pertama</option>
+            <option value="last">Performer terakhir</option>
+            <option value="center">Tengah (centroid)</option>
+          </select>
+        </Row>
+        <Row label="Derajat">
+          <Num value={degrees} step={15} onChange={setDegrees} />
+        </Row>
+        <div className="mt-1 flex flex-wrap gap-1">
+          <button className={b} disabled={off} title="Berlawanan jarum jam" onClick={() => applyToSelection((p, ids) => pivotOp(p, { ids, about, degrees }))}>↺ Pivot</button>
+          <button className={b} disabled={off} onClick={() => applyToSelection((p, ids) => pivotOp(p, { ids, about, degrees: -degrees }))}>↻ Pivot</button>
+          <button className={b} disabled={off} onClick={() => setDegrees(45)}>Slant 45°</button>
+          <button className={b} disabled={off} onClick={() => setDegrees(90)}>Flank 90°</button>
+        </div>
+      </div>
+      <div>
+        <div className="mb-1 text-xs text-gray-400">Counter march &amp; stagger</div>
+        <button className={b} disabled={off} title="Bentuk tetap, urutan performer dibalik" onClick={() => applyToSelection((p, ids) => counterMarchOp(p, { ids }))}>Counter march</button>
+        <Row label="Stagger (yd)">
+          <Num value={stagger} step={0.625} onChange={setStagger} />
+        </Row>
+        <button className={`${b} mt-1`} disabled={off} title="Performer genap bergeser tegak lurus garis seleksi" onClick={() => applyToSelection((p, ids) => staggerOp(p, { ids, offset: stagger }))}>Stagger</button>
+      </div>
+      <div>
+        <div className="mb-1 text-xs text-gray-400">Geser tepat (yard)</div>
+        <Row label="X"><Num value={dx} step={0.625} onChange={setDx} /></Row>
+        <Row label="Y"><Num value={dy} step={0.625} onChange={setDy} /></Row>
+        <button className={`${b} mt-1`} disabled={off} onClick={() => applyToSelection((p, ids) => pushOp(p, { ids, dx, dy }))}>Geser</button>
+      </div>
+      <div>
+        <div className="mb-1 text-xs text-gray-400">Morph ke set sebelumnya</div>
+        <Row label="Persen">
+          <Num value={morph} min={0} max={100} step={10} onChange={setMorph} />
+        </Row>
+        <button className={`${b} mt-1`} disabled={off || !prev} title={prev ? "Gerakkan seleksi sebagian jalan menuju posisinya di set sebelumnya" : "Tidak ada set sebelumnya"} onClick={() => prev && applyToSelection((p, ids) => morphOp(p, { ids, target: prev.positions, t: morph / 100 }))}>Morph</button>
       </div>
     </div>
   );

@@ -1,9 +1,9 @@
 import type { Point, Positions } from "../model";
 import { clonePositions } from "./geometry";
-import { arcShape, bezierShape, blockShape, circleShape, freehandShape, lineShape } from "./shapes";
+import { arcShape, bezierShape, blockShape, circleShape, freehandShape, lineShape, polygonShape, spiralShape } from "./shapes";
 
-export type ShapeToolId = "line" | "arc" | "circle" | "block" | "bezier" | "freehand";
-export const SHAPE_TOOLS: readonly ShapeToolId[] = ["line", "arc", "circle", "block", "bezier", "freehand"];
+export type ShapeToolId = "line" | "arc" | "circle" | "block" | "bezier" | "freehand" | "spiral" | "polygon";
+export const SHAPE_TOOLS: readonly ShapeToolId[] = ["line", "arc", "circle", "block", "bezier", "freehand", "spiral", "polygon"];
 
 export interface ShapeToolSettings {
   /** Sapuan busur (derajat). */
@@ -13,9 +13,15 @@ export interface ShapeToolSettings {
   bezierKind: "quadratic" | "cubic";
   /** Lengkungan bezier sebagai pecahan panjang garis awal→akhir (0 = lurus). Boleh negatif (sisi lain). */
   bezierBulge: number;
+  /** Putaran spiral. */
+  spiralTurns: number;
+  /** Jumlah sisi poligon (3..24). */
+  polygonSides: number;
+  /** Jenis sketsa untuk alat Sketsa. */
+  sketchKind: "line" | "free" | "circle";
 }
 
-export const DEFAULT_TOOL_SETTINGS: ShapeToolSettings = { arcSweepDeg: 180, blockRows: 2, blockCols: 5, bezierKind: "quadratic", bezierBulge: 0.5 };
+export const DEFAULT_TOOL_SETTINGS: ShapeToolSettings = { arcSweepDeg: 180, blockRows: 2, blockCols: 5, bezierKind: "quadratic", bezierBulge: 0.5, spiralTurns: 2, polygonSides: 5, sketchKind: "line" };
 
 export interface Gesture {
   start: Point;
@@ -57,6 +63,10 @@ export function shapeFromGesture(tool: ShapeToolId, positions: Positions, ids: s
       return blockShape(positions, { ids, a: g.start, b: g.end, rows: s.blockRows, cols: s.blockCols });
     case "bezier":
       return bezierShape(positions, { ids, points: bezierControlPoints(g.start, g.end, s.bezierKind, s.bezierBulge) });
+    case "spiral":
+      return spiralShape(positions, { ids, center: g.start, radius, startAngleDeg: angle, turns: s.spiralTurns });
+    case "polygon":
+      return polygonShape(positions, { ids, center: g.start, radius, startAngleDeg: angle, sides: s.polygonSides });
     case "freehand":
       return freehandShape(positions, { ids, path: g.path ?? [g.start, g.end] });
     default:

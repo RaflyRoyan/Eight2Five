@@ -9,3 +9,4 @@ export * from "./guides";
 export * from "./fieldCheck";
 export * from "./props";
 export * from "./roster";
+export * from "./sketch";

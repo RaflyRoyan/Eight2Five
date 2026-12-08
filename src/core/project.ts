@@ -142,6 +142,13 @@ function assertShow(s: unknown): asserts s is Show {
     if (!Number.isFinite(set.startCount) || !Number.isFinite(set.durationCounts)) {
       throw new Error("Format file tidak valid: startCount/durationCounts set");
     }
+    if (set.sketches !== undefined) {
+      if (!Array.isArray(set.sketches)) throw new Error("Format file tidak valid: sketches");
+      for (const sk of set.sketches) {
+        const okPts = isObject(sk) && Array.isArray(sk.points) && sk.points.length >= 2 && sk.points.every((q) => isObject(q) && Number.isFinite(q.x) && Number.isFinite(q.y));
+        if (!isObject(sk) || typeof sk.id !== "string" || !["line", "free", "circle"].includes(sk.kind as string) || !okPts) throw new Error("Format file tidak valid: sketsa");
+      }
+    }
     if (set.notes !== undefined && typeof set.notes !== "string") throw new Error("Format file tidak valid: catatan set");
     if (set.propPlacements !== undefined) {
       if (!isObject(set.propPlacements)) throw new Error("Format file tidak valid: propPlacements");

@@ -82,7 +82,7 @@ export function deleteSet(show: Show, setId: string): Show {
   return { ...show, sets: recount(show.sets.filter((s) => s.id !== setId)) };
 }
 
-export function updateSet(show: Show, setId: string, patch: Partial<Pick<DrillSet, "name" | "durationCounts" | "notes">>): Show {
+export function updateSet(show: Show, setId: string, patch: Partial<Pick<DrillSet, "name" | "durationCounts" | "notes" | "sketches">>): Show {
   const sets = show.sets.map((s) => (s.id === setId ? { ...s, ...patch } : s));
   return { ...show, sets: recount(sets) };
 }

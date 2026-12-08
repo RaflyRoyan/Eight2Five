@@ -101,3 +101,80 @@ export function positionDeltas(before: Positions, after: Positions, ids: string[
   }
   return out;
 }
+
+export type PivotAbout = "first" | "last" | "center";
+export interface PivotParams { ids: string[]; about: PivotAbout; degrees: number }
+/**
+ * Putar seleksi di titik poros: performer pertama/terakhir menurut urutan seleksi, atau centroid.
+ * Positif = berlawanan jarum jam. Slant = pivot 45 derajat, flank = pivot 90 derajat (D40).
+ */
+export const pivotOp: ShapeOperation<PivotParams> = (positions, { ids, about, degrees }) => {
+  const list = presentIds(positions, ids);
+  const out = clonePositions(positions);
+  if (list.length === 0 || !Number.isFinite(degrees)) return out;
+  const c = about === "first" ? positions[list[0]] : about === "last" ? positions[list[list.length - 1]] : centroid(list.map((i) => positions[i]));
+  const a = (degrees * Math.PI) / 180;
+  const cos = Math.cos(a);
+  const sin = Math.sin(a);
+  for (const id of list) {
+    const dx = positions[id].x - c.x;
+    const dy = positions[id].y - c.y;
+    out[id] = { x: c.x + dx * cos - dy * sin, y: c.y + dx * sin + dy * cos };
+  }
+  return out;
+};
+
+export interface CounterMarchParams { ids: string[] }
+/** Counter march: bentuk tetap, tetapi urutan performer dibalik (pertama bertukar dengan terakhir, dst.). */
+export const counterMarchOp: ShapeOperation<CounterMarchParams> = (positions, { ids }) => {
+  const list = presentIds(positions, ids);
+  const out = clonePositions(positions);
+  list.forEach((id, i) => {
+    const src = positions[list[list.length - 1 - i]];
+    out[id] = { x: src.x, y: src.y };
+  });
+  return out;
+};
+
+export interface StaggerParams { ids: string[]; offset: number }
+/**
+ * Stagger: performer ke-2, ke-4, ... (urutan seleksi) bergeser `offset` yard tegak lurus garis performer pertama ke terakhir
+ * (positif = sisi kiri arah itu). Jika pertama dan terakhir berimpit, tegak lurus sumbu x (ke arah y).
+ */
+export const staggerOp: ShapeOperation<StaggerParams> = (positions, { ids, offset }) => {
+  const list = presentIds(positions, ids);
+  const out = clonePositions(positions);
+  if (list.length < 2 || !Number.isFinite(offset)) return out;
+  const a = positions[list[0]];
+  const b = positions[list[list.length - 1]];
+  const len = Math.hypot(b.x - a.x, b.y - a.y);
+  const nx = len < 1e-9 ? 0 : -(b.y - a.y) / len;
+  const ny = len < 1e-9 ? 1 : (b.x - a.x) / len;
+  list.forEach((id, i) => {
+    if (i % 2 === 1) out[id] = { x: positions[id].x + nx * offset, y: positions[id].y + ny * offset };
+  });
+  return out;
+};
+
+export interface PushParams { ids: string[]; dx: number; dy: number }
+/** Geser seleksi sejauh (dx, dy) yard. */
+export const pushOp: ShapeOperation<PushParams> = (positions, { ids, dx, dy }) => {
+  const out = clonePositions(positions);
+  if (!Number.isFinite(dx) || !Number.isFinite(dy)) return out;
+  for (const id of presentIds(positions, ids)) out[id] = { x: positions[id].x + dx, y: positions[id].y + dy };
+  return out;
+};
+
+export interface MorphParams { ids: string[]; target: Positions; t: number }
+/** Morph: tiap performer bergerak sejauh pecahan `t` (0..1) menuju posisinya di `target`; tanpa target = tidak berubah. */
+export const morphOp: ShapeOperation<MorphParams> = (positions, { ids, target, t }) => {
+  const out = clonePositions(positions);
+  if (!Number.isFinite(t)) return out;
+  const f = Math.max(0, Math.min(1, t));
+  for (const id of presentIds(positions, ids)) {
+    const to = target[id];
+    if (!to) continue;
+    out[id] = { x: positions[id].x + (to.x - positions[id].x) * f, y: positions[id].y + (to.y - positions[id].y) * f };
+  }
+  return out;
+};

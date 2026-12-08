@@ -10,6 +10,8 @@ const TOOLS: { id: ShapeToolId; icon: IconName; label: string; hint: string }[] 
   { id: "circle", icon: "circle", label: "Lingkaran", hint: "Drag: titik awal = pusat, jarak = radius" },
   { id: "block", icon: "block", label: "Blok", hint: "Drag dua sudut berlawanan (baris x kolom di panel Bentuk)" },
   { id: "bezier", icon: "bezier", label: "Bezier", hint: "Drag titik awal ke akhir; lengkung diatur di panel Bentuk" },
+  { id: "spiral", icon: "spiral", label: "Spiral", hint: "Drag: titik awal = pusat, jarak = radius terluar (putaran di panel Bentuk)" },
+  { id: "polygon", icon: "polygon", label: "Poligon", hint: "Drag: titik awal = pusat, jarak = radius (jumlah sisi di panel Bentuk)" },
   { id: "freehand", icon: "freehand", label: "Bebas", hint: "Drag menggambar jalur; performer disebar sepanjang jalur" },
 ];
 
@@ -19,6 +21,15 @@ export function ShapeToolbar() {
   const toggleTool = useToolStore((s) => s.toggleTool);
   return (
     <>
+      <IconButton
+        icon="sketch"
+        label="Sketsa: gambar garis bantu (garis, bebas, lingkaran) tanpa menggerakkan performer; isi dengan performer dari panel Bentuk"
+        active={active === "sketch"}
+        onClick={() => {
+          if (active !== "sketch") useUi.getState().setTool("select");
+          useToolStore.getState().setActive(active === "sketch" ? null : "sketch");
+        }}
+      />
       {TOOLS.map((t) => (
         <IconButton
           key={t.id}

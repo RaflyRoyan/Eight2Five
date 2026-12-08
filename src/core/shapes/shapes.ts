@@ -99,3 +99,40 @@ export const bezierShape: ShapeOperation<BezierParams> = (positions, { ids, poin
 export interface FreehandParams { ids: string[]; path: Point[] }
 export const freehandShape: ShapeOperation<FreehandParams> = (positions, { ids, path }) =>
   assign(positions, ids, spreadAlongPolyline(path, count(positions, ids)));
+
+export interface SpiralParams {
+  ids: string[];
+  center: Point;
+  /** Radius terluar. */
+  radius: number;
+  startAngleDeg: number;
+  /** Jumlah putaran (> 0). Spiral berpilin ke dalam (radius menyusut linear ke 0) berlawanan jarum jam. */
+  turns: number;
+}
+const SPIRAL_SEGMENTS = 720;
+/** Spiral Archimedes dari radius terluar ke pusat; performer disebar merata menurut panjang kurva. */
+export const spiralShape: ShapeOperation<SpiralParams> = (positions, { ids, center, radius, startAngleDeg, turns }) => {
+  const n = count(positions, ids);
+  const r = Math.abs(radius);
+  if (n === 0 || r < 1e-9 || !(turns > 0) || !Number.isFinite(turns)) return clonePositions(positions);
+  const pts: Point[] = [];
+  for (let i = 0; i <= SPIRAL_SEGMENTS; i++) {
+    const f = i / SPIRAL_SEGMENTS;
+    pts.push(arcPoint(center, r * (1 - f), startAngleDeg + 360 * turns * f));
+  }
+  return assign(positions, ids, spreadAlongPolyline(pts, n));
+};
+
+export interface PolygonParams { ids: string[]; center: Point; radius: number; startAngleDeg: number; sides: number }
+export const MIN_POLYGON_SIDES = 3;
+export const MAX_POLYGON_SIDES = 24;
+/** Poligon beraturan (sisi dibulatkan ke 3..24); performer disebar merata menurut keliling. */
+export const polygonShape: ShapeOperation<PolygonParams> = (positions, { ids, center, radius, startAngleDeg, sides }) => {
+  const n = count(positions, ids);
+  const r = Math.abs(radius);
+  if (n === 0 || r < 1e-9 || !Number.isFinite(sides)) return clonePositions(positions);
+  const k = Math.min(MAX_POLYGON_SIDES, Math.max(MIN_POLYGON_SIDES, Math.round(sides)));
+  const verts: Point[] = [];
+  for (let i = 0; i < k; i++) verts.push(arcPoint(center, r, startAngleDeg + (360 * i) / k));
+  return assign(positions, ids, spreadAlongPolyline(verts, n, true));
+};

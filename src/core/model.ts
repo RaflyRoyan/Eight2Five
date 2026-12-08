@@ -82,6 +82,15 @@ export interface PerformerGroup {
 
 export type Positions = Record<string, Point>;
 
+export type SketchKind = "line" | "free" | "circle";
+
+/** Garis bantu per set (v4): digambar dulu, performer diisi belakangan. line/circle = 2 titik (circle: pusat, titik tepi); free = jalur. */
+export interface Sketch {
+  id: string;
+  kind: SketchKind;
+  points: Point[];
+}
+
 export interface DrillSet {
   id: string;
   name: string;
@@ -92,6 +101,8 @@ export interface DrillSet {
   propPlacements?: Record<string, PropPlacement>;
   /** Catatan set (v4). */
   notes?: string;
+  /** Sketsa (garis bantu) pada set ini (v4). */
+  sketches?: Sketch[];
 }
 
 export interface TimeSignature {
