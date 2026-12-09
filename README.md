@@ -54,6 +54,7 @@ src-tauri/         sisi Rust tipis: window + plugin dialog/fs + capabilities
 - Export video MP4 (WebCodecs): `docs/packages/export-video.md`
 - Lapangan kustom, area tim, garis panduan A/B/C, properti panggung, grid: `docs/packages/field-props.md`
 - Gelombang fitur Pyware (grup performer, CSV, lembar produksi, alat pivot/spiral/sketsa, salin set, zona langkah, deteksi tempo, viewer HTML): `docs/packages/pyware-features.md`
+- Impor tempo/birama dari partitur (MuseScore, MusicXML, PDF terbatas): D46 di `docs/DECISIONS.md`, kode `src/core/score`, UI `src/features/score-import`.
 
 ## Dokumen proyek
 
