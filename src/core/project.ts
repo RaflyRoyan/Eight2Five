@@ -4,7 +4,9 @@ import { CURRENT_VERSION, DEFAULT_VALIDATION, type DrillFile, type FieldConfig, 
 /** Versi terlama yang masih bisa dimigrasi. */
 export const MIN_SUPPORTED_VERSION = 1;
 
-export const FILE_EXTENSION = "drill";
+export const FILE_EXTENSION = "e2f";
+/** Ekstensi lama (sebelum ganti nama jadi Eight2Five); masih bisa dibuka, tidak dipakai untuk menyimpan. */
+export const LEGACY_FILE_EXTENSIONS = ["drill"] as const;
 
 export function createEmptyShow(name = "Untitled Show"): Show {
   return {

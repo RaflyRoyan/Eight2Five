@@ -47,6 +47,6 @@ Controller: `play() pause() toggle() stop() seek(count) scrubTo(count) setSpeed(
 5. Ganti kecepatan 0.25x-2x saat berjalan: tidak ada lompat posisi.
 6. Loop on: kembali ke awal di akhir; loop off: berhenti di akhir (jeda), Putar mengulang.
 7. Stop: kembali ke count 1, editor aktif lagi, performer editor muncul.
-8. Metronom on: klik terdengar, ketukan 1 tiap birama lebih tinggi/keras; volume berfungsi; kecepatan 0.5x memperlambat klik; ketukan sinkron dengan HUD (cek tempo berubah dan time signature berubah bila ada di file .drill).
+8. Metronom on: klik terdengar, ketukan 1 tiap birama lebih tinggi/keras; volume berfungsi; kecepatan 0.5x memperlambat klik; ketukan sinkron dengan HUD (cek tempo berubah dan time signature berubah bila ada di file .e2f).
 9. Performa: 200 performer terasa mulus (tidak ada render React per frame).
 Tidak terverifikasi otomatis: audio terdengar dan sinkron, tampilan visual, rAF nyata di WebView2.

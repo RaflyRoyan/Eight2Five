@@ -50,7 +50,7 @@ Angka ini hitungan inti sinkron; di aplikasi ditambah debounce 400 ms. Tes perfo
 6. Edit saat panel terbuka: indikator "Menghitung..." sebentar, UI tetap responsif saat drag.
 7. Show 200 performer x 20 set: daftar muncul tanpa hang; tombol "Hitung ulang" bekerja.
 8. Saat playback aktif/dijeda: input pengaturan nonaktif dan ada pesan terkunci.
-9. Buka file .drill lain: daftar ikut diperbarui; nama set dan count (1-based) benar.
+9. Buka file .e2f lain: daftar ikut diperbarui; nama set dan count (1-based) benar.
 10. Tab lain aktif (mis. "Set"): isu tetap dihitung; kembali ke "Masalah" langsung terisi.
 
 Tidak diverifikasi otomatis: semua interaksi panel/kanvas di jendela Tauri (render Konva, klik baris, seek, input angka, tab), ukuran/gaya visual, perilaku debounce di UI nyata.

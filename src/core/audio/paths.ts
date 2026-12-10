@@ -85,7 +85,7 @@ export function relativePathBetween(fromDir: string, toPath: string): string | n
   return parts.length === 0 ? "." : parts.join("/");
 }
 
-/** Gabungkan folder .drill dan path relatif. Gaya pemisah mengikuti `baseDir` (backslash bila Windows). */
+/** Gabungkan folder .e2f dan path relatif. Gaya pemisah mengikuti `baseDir` (backslash bila Windows). */
 export function resolveRelativePath(baseDir: string, relative: string): string {
   const base = parse(baseDir);
   const rel = parse(relative);
@@ -109,7 +109,7 @@ export function buildAudioRef(audioPath: string, drillPath: string | null, offse
   return { fileName: fileNameOf(audioPath), relativePath, absolutePath: audioPath, offsetSeconds };
 }
 
-/** Urutan percobaan: relatif terhadap .drill dulu, lalu path absolut cadangan. Tanpa duplikat. */
+/** Urutan percobaan: relatif terhadap .e2f dulu, lalu path absolut cadangan. Tanpa duplikat. */
 export function audioCandidates(ref: AudioRef, drillPath: string | null): string[] {
   const out: string[] = [];
   if (ref.relativePath && drillPath) out.push(resolveRelativePath(dirnameOf(drillPath), ref.relativePath));

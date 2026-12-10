@@ -1,4 +1,4 @@
-# Drill Designer
+# Eight2Five
 
 Aplikasi desktop offline-first untuk mendesain formasi dan gerak marching band. Tauri 2 + React + TypeScript.
 
@@ -35,7 +35,7 @@ npm run tauri build   # installer produksi
 
 ```
 src/
-  core/            logika murni (tanpa React/Tauri): model, interpolasi, notasi 8-to-5, parse/migrasi .drill, ops
+  core/            logika murni (tanpa React/Tauri): model, interpolasi, notasi 8-to-5, parse/migrasi .e2f, ops
     __tests__/     unit test Vitest
   platform/files.ts  satu-satunya pembungkus API Tauri (dialog, fs, window)
   store/           Zustand: editor (show + undo/redo), ui (tool, zoom), actions (new/open/save)
@@ -61,7 +61,7 @@ src-tauri/         sisi Rust tipis: window + plugin dialog/fs + capabilities
 - `docs/DECISIONS.md` — keputusan konvensi (notasi, izin, arsitektur) dan pertanyaan terbuka.
 - `docs/WORKPACKAGES.md` — paket kerja fitur lanjutan (playback, audio, bentuk, validasi, export), kepemilikan folder, urutan merge.
 
-## Format `.drill`
+## Format `.e2f`
 
 JSON `{ "version": 2, "show": { ... } }`. Versi 1 otomatis dimigrasi saat dibuka. Field v2: `tempoMap`, `rehearsalMarks`, `hashStandard`, `audio`, `validation`. Koordinat dalam **yard**: x sepanjang lapangan (0–120 termasuk end zone, goal line di x=10 dan x=110), y dari sideline depan (0) ke belakang (53.33). Migrasi versi ada di `src/core/project.ts`.
 

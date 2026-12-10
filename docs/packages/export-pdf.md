@@ -48,4 +48,4 @@ Toolbar -> "Export PDF" -> atur opsi -> "Export..." -> dialog simpan native -> p
 10. Presisi 0.5 vs 1 mengubah notasi.
 
 ## Tidak bisa diverifikasi otomatis
-Tampilan visual PDF di viewer (tata letak, tumpang tindih label, pemotongan teks), dialog simpan native Tauri, izin `fs:allow-write-file`, perilaku UI modal. Yang diuji otomatis: data dot book, model halaman, validasi, dan PDF valid (header `%PDF-`, jumlah halaman via `PDFDocument.load`). Sampel PDF ditulis test ke `%TEMP%\drill-designer-export-pdf-samples\` (tidak di-commit).
+Tampilan visual PDF di viewer (tata letak, tumpang tindih label, pemotongan teks), dialog simpan native Tauri, izin `fs:allow-write-file`, perilaku UI modal. Yang diuji otomatis: data dot book, model halaman, validasi, dan PDF valid (header `%PDF-`, jumlah halaman via `PDFDocument.load`). Sampel PDF ditulis test ke `%TEMP%\eight2five-export-pdf-samples\` (tidak di-commit).

@@ -15,7 +15,7 @@ function richShow(): Show {
   return s;
 }
 
-describe(".drill round-trip", () => {
+describe(".e2f round-trip", () => {
   it("serialize → parse menghasilkan objek yang sama persis", () => {
     const show = richShow();
     expect(parseShow(serializeShow(show))).toStrictEqual(show);
@@ -33,7 +33,7 @@ describe(".drill round-trip", () => {
   });
 });
 
-describe(".drill file tidak valid", () => {
+describe(".e2f file tidak valid", () => {
   const valid = JSON.parse(serializeShow(richShow()));
   const clone = () => structuredClone(valid);
 

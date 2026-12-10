@@ -199,9 +199,9 @@ describe("AudioManager resolusi", () => {
     t.mgr.stop();
   });
 
-  it(".drill dibuka dari lokasi baru: path relatif diresolusi terhadap lokasi itu", async () => {
+  it(".e2f dibuka dari lokasi baru: path relatif diresolusi terhadap lokasi itu", async () => {
     const t = setup({ files: { "C:\\Show2\\audio\\l.mp3": "ok" } });
-    useEditor.getState().loadShow({ ...createEmptyShow(), audio: ref({ relativePath: "audio/l.mp3", absolutePath: "C:\\Lama\\audio\\l.mp3" }) }, "C:\\Show2\\a.drill");
+    useEditor.getState().loadShow({ ...createEmptyShow(), audio: ref({ relativePath: "audio/l.mp3", absolutePath: "C:\\Lama\\audio\\l.mp3" }) }, "C:\\Show2\\a.e2f");
     t.mgr.start();
     await settle();
     expect(t.reads).toEqual(["C:\\Show2\\audio\\l.mp3"]);

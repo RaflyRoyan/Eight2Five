@@ -14,8 +14,8 @@ describe("path dasar", () => {
   it("fileNameOf dan dirnameOf untuk backslash dan slash", () => {
     expect(fileNameOf("C:\\Musik\\Lagu 1.mp3")).toBe("Lagu 1.mp3");
     expect(fileNameOf("/a/b/c.wav")).toBe("c.wav");
-    expect(dirnameOf("C:\\Show\\drill.drill")).toBe("C:\\Show");
-    expect(dirnameOf("C:/Show/drill.drill")).toBe("C:\\Show");
+    expect(dirnameOf("C:\\Show\\drill.e2f")).toBe("C:\\Show");
+    expect(dirnameOf("C:/Show/drill.e2f")).toBe("C:\\Show");
     expect(dirnameOf("/a/b/c.wav")).toBe("/a/b");
   });
   it("isAbsolutePath", () => {
@@ -70,40 +70,40 @@ describe("resolveRelativePath", () => {
 });
 
 describe("buildAudioRef", () => {
-  it("file .drill sudah tersimpan: relatif + absolut", () => {
-    const r = buildAudioRef("C:\\Show\\audio\\lagu.mp3", "C:\\Show\\a.drill", 1.5);
+  it("file .e2f sudah tersimpan: relatif + absolut", () => {
+    const r = buildAudioRef("C:\\Show\\audio\\lagu.mp3", "C:\\Show\\a.e2f", 1.5);
     expect(r).toEqual({ fileName: "lagu.mp3", relativePath: "audio/lagu.mp3", absolutePath: "C:\\Show\\audio\\lagu.mp3", offsetSeconds: 1.5 });
   });
-  it(".drill belum tersimpan: relativePath null, absolut tetap", () => {
+  it(".e2f belum tersimpan: relativePath null, absolut tetap", () => {
     const r = buildAudioRef("C:\\Show\\lagu.mp3", null);
     expect(r.relativePath).toBeNull();
     expect(r.absolutePath).toBe("C:\\Show\\lagu.mp3");
     expect(r.offsetSeconds).toBe(0);
   });
   it("beda drive: relativePath null", () => {
-    expect(buildAudioRef("D:\\m\\l.mp3", "C:\\Show\\a.drill").relativePath).toBeNull();
+    expect(buildAudioRef("D:\\m\\l.mp3", "C:\\Show\\a.e2f").relativePath).toBeNull();
   });
 });
 
 describe("audioCandidates & resolveAudioRef", () => {
   const ref = { fileName: "l.mp3", relativePath: "audio/l.mp3", absolutePath: "C:\\Lama\\audio\\l.mp3", offsetSeconds: 0 };
   it("relatif dulu, lalu absolut", () => {
-    expect(audioCandidates(ref, "C:\\Baru\\a.drill")).toEqual(["C:\\Baru\\audio\\l.mp3", "C:\\Lama\\audio\\l.mp3"]);
+    expect(audioCandidates(ref, "C:\\Baru\\a.e2f")).toEqual(["C:\\Baru\\audio\\l.mp3", "C:\\Lama\\audio\\l.mp3"]);
   });
   it("tanpa drillPath hanya absolut; duplikat (beda huruf) dibuang", () => {
     expect(audioCandidates(ref, null)).toEqual(["C:\\Lama\\audio\\l.mp3"]);
-    expect(audioCandidates({ ...ref, relativePath: "../Lama/audio/l.mp3" }, "c:\\lama\\x.drill")).toHaveLength(1);
+    expect(audioCandidates({ ...ref, relativePath: "../Lama/audio/l.mp3" }, "c:\\lama\\x.e2f")).toHaveLength(1);
   });
   it("found lewat relatif", async () => {
-    const r = await resolveAudioRef(ref, "C:\\Baru\\a.drill", async (p) => p === "C:\\Baru\\audio\\l.mp3");
+    const r = await resolveAudioRef(ref, "C:\\Baru\\a.e2f", async (p) => p === "C:\\Baru\\audio\\l.mp3");
     expect(r).toEqual({ status: "found", path: "C:\\Baru\\audio\\l.mp3" });
   });
   it("found lewat cadangan absolut", async () => {
-    const r = await resolveAudioRef(ref, "C:\\Baru\\a.drill", async (p) => p === "C:\\Lama\\audio\\l.mp3");
+    const r = await resolveAudioRef(ref, "C:\\Baru\\a.e2f", async (p) => p === "C:\\Lama\\audio\\l.mp3");
     expect(r).toEqual({ status: "found", path: "C:\\Lama\\audio\\l.mp3" });
   });
   it("hilang -> missing membawa ref", async () => {
-    const r = await resolveAudioRef(ref, "C:\\Baru\\a.drill", async () => false);
+    const r = await resolveAudioRef(ref, "C:\\Baru\\a.e2f", async () => false);
     expect(r).toEqual({ status: "missing", ref });
   });
   it("tanpa path sama sekali -> missing tanpa crash", async () => {

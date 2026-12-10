@@ -6,9 +6,10 @@
 import { ask, open, save } from "@tauri-apps/plugin-dialog";
 import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { FILE_EXTENSION, parseShow, serializeShow, type Show } from "../core";
+import { FILE_EXTENSION, LEGACY_FILE_EXTENSIONS, parseShow, serializeShow, type Show } from "../core";
 
-const FILTERS = [{ name: "Drill Designer", extensions: [FILE_EXTENSION] }];
+const FILTERS = [{ name: "Eight2Five", extensions: [FILE_EXTENSION] }];
+const OPEN_FILTERS = [{ name: "Eight2Five", extensions: [FILE_EXTENSION, ...LEGACY_FILE_EXTENSIONS] }];
 
 export interface OpenedFile {
   path: string;
@@ -16,7 +17,7 @@ export interface OpenedFile {
 }
 
 export async function openDrillFile(): Promise<OpenedFile | null> {
-  const path = await open({ multiple: false, directory: false, filters: FILTERS });
+  const path = await open({ multiple: false, directory: false, filters: OPEN_FILTERS });
   if (typeof path !== "string") return null;
   return { path, show: parseShow(await readTextFile(path)) };
 }

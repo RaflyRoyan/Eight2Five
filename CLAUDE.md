@@ -9,14 +9,14 @@ Tauri 2 + Vite + React 19 + TypeScript (strict), Zustand, react-konva, Tailwind 
 - Step size 8-to-5 (1 step = 0.625 yd); konstanta di `src/core/field.ts`.
 - API Tauri hanya lewat `src/platform/files.ts`. UI/store tidak mengimpor `@tauri-apps/*` langsung.
 - Sisi Rust (`src-tauri`) tetap tipis: window, plugin, command yang benar-benar perlu. Logika bisnis di TypeScript.
-- Capability minimal di `src-tauri/capabilities/default.json`; tambah izin hanya jika perlu untuk buka/simpan `.drill`.
+- Capability minimal di `src-tauri/capabilities/default.json`; tambah izin hanya jika perlu untuk buka/simpan `.e2f`.
 - Perubahan format file: naikkan `CURRENT_VERSION` di `src/core/model.ts` dan tambah migrasi di `src/core/project.ts`.
 - Undo/redo: snapshot `Show` immutable; drag memakai `beginGesture`/`endGesture` agar satu drag = satu entri history.
 - Jangan upgrade Node global (v22.21.0). Pilih dependency yang kompatibel dengan Node 22.
 - Fitur sudah ada (paket A–F): playback+tempo+metronom, alat bentuk+library formasi, export PDF, audio+waveform, validasi, export video MP4 (WebCodecs + mp4-muxer, tanpa FFmpeg). Dokumentasi tiap paket di `docs/packages/`.
 - Test boleh diletakkan di `__tests__` di sebelah modulnya (core, features, store).
 
-- Format .drill sekarang v4 (grup, nama, catatan, sketsa; lihat D33 dan D38). Migrasi bertahap di `src/core/project.ts`; paket fitur tidak menaikkan versi sendiri.
+- Format .e2f sekarang v4 (grup, nama, catatan, sketsa; lihat D33 dan D38). Migrasi bertahap di `src/core/project.ts`; paket fitur tidak menaikkan versi sendiri.
 - Kontrak antar paket di `src/core/contracts.ts` (hanya tipe). State per domain di `src/store/slots/`. UI fitur didaftarkan lewat `src/features/registry.ts` (menuItems, toolRailItems, transportItems, bottomTabs, sidePanels, canvasLayers, canvasOverlays), bukan mengedit App/MenuBar/FieldCanvas.
 - Editor read-only saat playback (`isEditingLocked`). Posisi per frame tidak boleh masuk state React/Zustand; render imperatif (lihat docs/DECISIONS.md D11).
 - Keputusan konvensi di `docs/DECISIONS.md`; pembagian paket kerja di `docs/WORKPACKAGES.md`. Jawaban OPEN jangan ditebak.

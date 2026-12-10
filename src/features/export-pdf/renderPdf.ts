@@ -116,8 +116,8 @@ export function drawPage(doc: PDFDocument, model: PageModel, fonts: Fonts): void
 export async function renderPdf(plan: ExportPlan, opts: RenderOptions = {}): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   if (opts.title) doc.setTitle(toWinAnsiSafe(opts.title));
-  doc.setProducer("Drill Designer");
-  doc.setCreator("Drill Designer");
+  doc.setProducer("Eight2Five");
+  doc.setCreator("Eight2Five");
   const fonts: Fonts = { regular: await doc.embedFont(StandardFonts.Helvetica), bold: await doc.embedFont(StandardFonts.HelveticaBold) };
   const yieldFn = opts.yieldToUi ?? defaultYield;
   for (let i = 0; i < plan.pageCount; i++) {

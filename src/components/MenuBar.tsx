@@ -60,7 +60,7 @@ export function MenuBar() {
 
   return (
     <header className="flex h-9 shrink-0 items-center gap-1 border-b border-gray-700 bg-gray-800 px-2">
-      <span className="mr-2 px-2 text-[13px] font-semibold tracking-wide text-gray-100">Drill Designer</span>
+      <span className="mr-2 px-2 text-[13px] font-semibold tracking-wide text-gray-100">Eight2Five</span>
       <div ref={rootRef} role="menubar" className="flex items-center gap-0.5">
         {menus.map((m) => (
           <div key={m} className="relative">

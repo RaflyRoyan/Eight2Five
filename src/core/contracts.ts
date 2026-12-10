@@ -39,7 +39,7 @@ export interface AudioTrack {
   peaks: Float32Array | null;
 }
 
-/** Hasil mencari file audio saat membuka .drill. */
+/** Hasil mencari file audio saat membuka .e2f. */
 export type AudioResolveResult = { status: "found"; path: string } | { status: "missing"; ref: AudioRef };
 
 // ---------- Paket C: bentuk & operasi ----------

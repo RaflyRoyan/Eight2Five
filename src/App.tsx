@@ -27,7 +27,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    setWindowTitle(`${dirty ? "● " : ""}${name} — Drill Designer`).catch(() => {});
+    setWindowTitle(`${dirty ? "● " : ""}${name} — Eight2Five`).catch(() => {});
   }, [dirty, name]);
 
   useEffect(() => {

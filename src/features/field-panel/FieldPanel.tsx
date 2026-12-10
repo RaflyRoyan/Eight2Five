@@ -13,7 +13,7 @@ const KINDS: Array<[FieldType, string]> = [
 const round = (v: number) => Number(v.toFixed(3));
 
 /**
- * Pengaturan lapangan per show (disimpan di .drill): jenis, ukuran (yard/meter), area tim, garis panduan A/B/C.
+ * Pengaturan lapangan per show (disimpan di .e2f): jenis, ukuran (yard/meter), area tim, garis panduan A/B/C.
  * Perubahan ditampung sebagai draf dan baru berlaku saat "Terapkan" (undoable). Posisi performer tidak digeser.
  */
 export function FieldPanel() {

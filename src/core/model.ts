@@ -123,7 +123,7 @@ export interface RehearsalMark {
   count: number;
 }
 
-/** Referensi file audio. Path disimpan relatif terhadap file .drill bila bisa; absolutePath hanya petunjuk cadangan. */
+/** Referensi file audio. Path disimpan relatif terhadap file .e2f bila bisa; absolutePath hanya petunjuk cadangan. */
 export interface AudioRef {
   fileName: string;
   relativePath: string | null;
@@ -163,7 +163,7 @@ export interface Show {
 
 export const CURRENT_VERSION = 4;
 
-/** Isi file .drill di disk. */
+/** Isi file .e2f di disk. */
 export interface DrillFile {
   version: number;
   show: Show;

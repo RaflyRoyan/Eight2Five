@@ -157,7 +157,7 @@ export class AudioManager {
     return this.grid;
   }
 
-  /** Dipanggil tiap perubahan editor: hanya bertindak bila Show.audio / lokasi .drill / tempo berubah. */
+  /** Dipanggil tiap perubahan editor: hanya bertindak bila Show.audio / lokasi .e2f / tempo berubah. */
   async onEditorChange(): Promise<void> {
     const { show, filePath } = useEditor.getState();
     this.gridFor(show);

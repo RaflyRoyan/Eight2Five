@@ -5,7 +5,7 @@ export type Tool = "select" | "add";
 interface UiState {
   tool: Tool;
   setTool(t: Tool): void;
-  /** Grid 8-to-5 sebagai alat bantu tampilan (tidak disimpan di .drill). Default on. */
+  /** Grid 8-to-5 sebagai alat bantu tampilan (tidak disimpan di .e2f). Default on. */
   /** Properti yang dipilih (panel Properti). */
   selectedPropId: string | null;
   selectProp(id: string | null): void;

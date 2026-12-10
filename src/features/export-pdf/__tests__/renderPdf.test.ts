@@ -37,7 +37,7 @@ describe("renderPdf", () => {
     const doc = await PDFDocument.load(bytes);
     expect(doc.getPageCount()).toBe(plan.pageCount);
     expect(plan.pageCount).toBe(4 + 12); // 4 drill chart + 12 performer x 1 halaman
-    const dir = join(tmpdir(), "drill-designer-export-pdf-samples");
+    const dir = join(tmpdir(), "eight2five-export-pdf-samples");
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, "binder-a4.pdf"), bytes);
     for (const kind of ["drill-chart", "dot-book"] as const) {

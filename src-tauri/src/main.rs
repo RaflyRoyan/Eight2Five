@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    drill_designer_lib::run()
+    eight2five_lib::run()
 }

@@ -1,6 +1,6 @@
 # Fitur gelombang Pyware (D38-D45)
 
-Format .drill v4. Kode: `src/core/{roster,clipboard,sketch,stride}.ts`, `src/core/shapes/{shapes,ops}.ts`, `src/core/export-data/{productionSheet,coordinatesCsv}.ts`, `src/core/audio/beats.ts`, `src/core/viewer/`, `src/features/{roster-panel,export-csv,export-viewer,set-clipboard,stride-zones,notices}`.
+Format .e2f v4. Kode: `src/core/{roster,clipboard,sketch,stride}.ts`, `src/core/shapes/{shapes,ops}.ts`, `src/core/export-data/{productionSheet,coordinatesCsv}.ts`, `src/core/audio/beats.ts`, `src/core/viewer/`, `src/features/{roster-panel,export-csv,export-viewer,set-clipboard,stride-zones,notices}`.
 
 ## Cara pakai
 - **Grup & performer** (panel kanan): buat grup, beri warna, masukkan performer terpilih ke grup. Pilih / Sembunyi / Kunci per grup (hanya saat mengedit). Daftar performer: kode, nama, instrumen. Berkas > Impor/Ekspor daftar performer (CSV: kode, nama, instrumen, grup).

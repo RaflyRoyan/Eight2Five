@@ -31,7 +31,7 @@ Semantik gestur: garis/bezier = awal→akhir; busur dan lingkaran = titik awal p
 - Atas = y terbesar (atas layar). Rotate positif = berlawanan jarum jam di layar.
 - Snap mempengaruhi titik gestur (awal/akhir/jalur/titik tempat formasi), BUKAN posisi akhir tiap performer, supaya jarak merata (D19) tidak rusak. "Snap sekarang" menyejajarkan tiap performer.
 - Garis yard/hash menarik dalam ambang 1 yd dan menimpa grid; hanya lapangan football.
-- Penyimpanan: Tauri `AppData/formations/<id>.json`; di luar Tauri `localStorage["drill-designer.formations.v1"]`. Berkas rusak dilewati dan dilaporkan di panel.
+- Penyimpanan: Tauri `AppData/formations/<id>.json`; di luar Tauri `localStorage["eight2five.formations.v1"]`. Berkas rusak dilewati dan dilaporkan di panel.
 - Editor terkunci saat playback: semua aksi lewat `moveSelected` sehingga diabaikan.
 
 ## Batasan

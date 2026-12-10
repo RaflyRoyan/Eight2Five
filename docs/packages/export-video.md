@@ -37,7 +37,7 @@ MP4 dibangun in-memory (`fastStart: "in-memory"`, `ArrayBufferTarget`) agar `moo
 
 ## Rencana cadangan (FFmpeg), hanya bila WebCodecs gagal di mesin pemilik produk
 Tidak diimplementasikan. Rancangan:
-1. Renderer yang sama menggambar frame, lalu mengekspor tiap frame sebagai JPEG/PNG ke folder sementara (mis. `$TEMP/drill-designer-video-<id>/frame_000001.jpg`), plus WAV audio hasil campur (potongan audio sama).
+1. Renderer yang sama menggambar frame, lalu mengekspor tiap frame sebagai JPEG/PNG ke folder sementara (mis. `$TEMP/eight2five-video-<id>/frame_000001.jpg`), plus WAV audio hasil campur (potongan audio sama).
 2. FFmpeg sebagai sidecar Tauri (`bundle.externalBin`), bukan biner di PATH. Izin `shell:allow-execute` hanya untuk SATU sidecar dengan argumen yang diizinkan (templat tetap: `-framerate 30 -i <dir>/frame_%06d.jpg [-i audio.wav] -c:v libx264 -pix_fmt yuv420p -c:a aac <out.mp4>`; path hanya sebagai argumen tervalidasi).
 3. Sumber biner: build LGPL resmi dari ffmpeg.org/builds (tautan ke build pihak ketiga yang direkomendasikan di sana); dimasukkan pemilik produk secara sadar, TIDAK diunduh otomatis. Perhatikan syarat LGPL (tautan dinamis/penyediaan sumber, tanpa `--enable-gpl`/libx264 GPL; encoder H.264 LGPL = `h264_mf`/hardware, atau build GPL dengan konsekuensi lisensi).
 4. Folder sementara dihapus di `finally` (termasuk saat batal). Kebutuhan: `src-tauri` (externalBin, capability shell), `fs` tulis/hapus di `$TEMP`.
