@@ -1,5 +1,6 @@
 import type { PositionAt } from "../contracts";
 import type { DrillSet, Positions, Show } from "../model";
+import { pointAtWaypoints, waypointsOf } from "../checkpoints";
 import { linearPath, type PathResolver } from "./pathStrategy";
 
 const sortedCache = new WeakMap<DrillSet[], DrillSet[]>();
@@ -66,8 +67,13 @@ export function createPositionAt(resolver?: PathResolver): PositionAt {
         continue;
       }
       const base = { show, performerId: id, from, to, fromIndex: lo };
-      const strategy = resolver?.(base) ?? linearPath;
-      out[id] = strategy.pointAt(a, b, t, { ...base, count });
+      const strategy = resolver?.(base);
+      const cps = from.checkpoints?.[id];
+      if (!strategy && cps && cps.length > 0 && from.durationCounts > 0) {
+        out[id] = pointAtWaypoints(waypointsOf(a, b, from.durationCounts, cps), count - from.startCount);
+        continue;
+      }
+      out[id] = (strategy ?? linearPath).pointAt(a, b, t, { ...base, count });
     }
     return out;
   };

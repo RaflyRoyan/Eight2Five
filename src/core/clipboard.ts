@@ -1,11 +1,11 @@
-import type { DrillSet, Performer, PerformerGroup, Positions, Show, Sketch } from "./model";
+import type { Checkpoint, DrillSet, Performer, PerformerGroup, Positions, Show, Sketch } from "./model";
 import { newId, recount } from "./ops";
 
 /** Salinan set untuk ditempel di show lain (atau yang sama). Properti tidak ikut (id-nya milik show asal, D42). */
 export interface SetClip {
   performers: Performer[];
   groups: PerformerGroup[];
-  sets: Array<{ name: string; durationCounts: number; positions: Positions; notes?: string; sketches?: Sketch[] }>;
+  sets: Array<{ name: string; durationCounts: number; positions: Positions; notes?: string; sketches?: Sketch[]; checkpoints?: Record<string, Checkpoint[]> }>;
 }
 
 /** Salin set menurut urutan di show (bukan urutan argumen). Null jika tidak ada set cocok. */
@@ -26,6 +26,7 @@ export function copySets(show: Show, setIds: string[]): SetClip | null {
       positions: s.positions,
       ...(s.notes ? { notes: s.notes } : {}),
       ...(s.sketches?.length ? { sketches: s.sketches } : {}),
+      ...(s.checkpoints && Object.keys(s.checkpoints).length ? { checkpoints: s.checkpoints } : {}),
     })),
   });
 }
@@ -77,7 +78,7 @@ export function pasteSets(show: Show, afterSetId: string, clip: SetClip, makeId:
     }
   }
 
-  const inserted: DrillSet[] = clip.sets.map((cs) => {
+  const inserted: DrillSet[] = clip.sets.map((cs, ci) => {
     const positions: Positions = {};
     for (const [pid, pt] of Object.entries(cs.positions)) {
       const target = idMap.get(pid);
@@ -86,9 +87,25 @@ export function pasteSets(show: Show, afterSetId: string, clip: SetClip, makeId:
     const set: DrillSet = { id: makeId("set"), name: cs.name, startCount: 0, durationCounts: cs.durationCounts, positions };
     if (cs.notes) set.notes = cs.notes;
     if (cs.sketches?.length) set.sketches = cs.sketches.map((k) => ({ ...k, id: makeId("sk") }));
+    // Checkpoint hanya ikut bila set tujuannya juga ikut ditempel (set terakhir tujuannya berubah).
+    if (cs.checkpoints && ci < clip.sets.length - 1) {
+      const map: Record<string, Checkpoint[]> = {};
+      for (const [pid, list] of Object.entries(cs.checkpoints)) {
+        const target = idMap.get(pid);
+        if (target && list.length) map[target] = list.map((c) => ({ ...c, id: makeId("cp") }));
+      }
+      if (Object.keys(map).length) set.checkpoints = map;
+    }
     return set;
   });
 
-  const sets = recount([...show.sets.slice(0, idx + 1), ...inserted, ...show.sets.slice(idx + 1)]);
+  // Set yang kini diikuti set tempelan menuju tujuan baru: checkpoint lamanya tidak berlaku.
+  const head = show.sets.slice(0, idx + 1).map((s, i) => {
+    if (i !== idx || !s.checkpoints) return s;
+    const { checkpoints: _drop, ...r } = s;
+    void _drop;
+    return r as DrillSet;
+  });
+  const sets = recount([...head, ...inserted, ...show.sets.slice(idx + 1)]);
   return { show: { ...show, performers, groups, sets }, matched, added, insertedSetIds: inserted.map((s) => s.id) };
 }

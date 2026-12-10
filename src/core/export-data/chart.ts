@@ -4,6 +4,7 @@ import { guideLines } from "../guides";
 import { propCorners, propSize } from "../props";
 import type { DrillSet, HashStandard, Performer, PerformerShape, Point, Show } from "../model";
 import { performerOutline, shapeOfPerformer } from "../performerShape";
+import { legsOf, waypointsOf } from "../checkpoints";
 import { gridLines, type GridLevel } from "../grid";
 import { PAGE_MARGIN, PAPER_POINTS, fitText, type PageModel, type Primitive } from "./pageModel";
 
@@ -219,7 +220,19 @@ export function buildDrillChartPage(ctx: DrillChartContext, setIndex: number): P
       const col = safeColor(p.color);
       const gp = yardToPage(l, g);
       const cur = set.positions[p.id];
-      if (cur && Math.hypot(cur.x - g.x, cur.y - g.y) > 0.01) {
+      const legs = cur ? legsOf(waypointsOf(g, cur, prev.durationCounts, prev.checkpoints?.[p.id])) : [];
+      if (legs.length > 1) {
+        // Jalur lewat checkpoint: garis putus per segmen, penanda kecil dan nomor count di tiap checkpoint.
+        for (const leg of legs) {
+          const a = yardToPage(l, leg.from);
+          const b = yardToPage(l, leg.to);
+          items.push({ kind: "line", x1: a.x, y1: a.y, x2: b.x, y2: b.y, width: 0.4, color: col, dash: [2, 2], opacity: 0.6, tag: "ghost-path" });
+          if (!leg.last) {
+            items.push({ kind: "circle", cx: b.x, cy: b.y, r: 1.1, fill: col, opacity: 0.8, tag: "checkpoint" });
+            items.push({ kind: "text", x: b.x + 1.6, y: b.y - 1, text: String(prev.startCount + leg.startOffset + leg.counts + 1), size: 4, color: C.muted, tag: "checkpoint-count" });
+          }
+        }
+      } else if (cur && Math.hypot(cur.x - g.x, cur.y - g.y) > 0.01) {
         const cp = yardToPage(l, cur);
         items.push({ kind: "line", x1: gp.x, y1: gp.y, x2: cp.x, y2: cp.y, width: 0.4, color: col, dash: [2, 2], opacity: 0.5, tag: "ghost-path" });
       }

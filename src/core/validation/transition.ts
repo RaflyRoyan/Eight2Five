@@ -1,3 +1,4 @@
+import { legsOf, pointAtWaypoints, waypointsOf, type Waypoint } from "../checkpoints";
 import { linearPath } from "../playback/pathStrategy";
 import { fieldBounds, type FieldRef } from "../field";
 import type { DrillSet, Point, ValidationSettings } from "../model";
@@ -76,11 +77,36 @@ export function computeTransition(input: TransitionInput): RawIssue[] {
   const n = ids.length;
   const out: RawIssue[] = [];
   if (n === 0) return out;
+  // Jalur dengan checkpoint (null = lurus, jalur cepat).
+  const wps: Array<Waypoint[] | null> = ids.map((id, i) => {
+    const cps = from.checkpoints?.[id];
+    if (single || !cps || cps.length === 0) return null;
+    const w = waypointsOf({ x: ax[i], y: ay[i] }, { x: bx[i], y: by[i] }, D, cps);
+    return w.length > 2 ? w : null;
+  });
   const base = { setId: from.id, setIndex: fromIndex };
 
   // ---- ukuran langkah ----
   if (!single) {
     for (let i = 0; i < n; i++) {
+      const w = wps[i];
+      if (w) {
+        // Per segmen: yang paling cepat (N-to-5 terkecil) dilaporkan sekali per performer.
+        let worst: { steps: number; from: Point; to: Point; offset: number } | null = null;
+        for (const leg of legsOf(w)) {
+          const d = Math.hypot(leg.to.x - leg.from.x, leg.to.y - leg.from.y);
+          if (d <= EPS) continue;
+          const steps = (leg.counts * 5) / d;
+          if (!worst || steps < worst.steps) worst = { steps, from: leg.from, to: leg.to, offset: leg.startOffset };
+        }
+        if (worst && worst.steps < settings.minStepsToFive - EPS) {
+          out.push({
+            ...base, kind: "step-too-large", count: from.startCount + worst.offset, endCount: from.startCount + worst.offset,
+            performerIds: [ids[i]], at: [worst.from, worst.to], value: worst.steps,
+          });
+        }
+        continue;
+      }
       const d = Math.hypot(bx[i] - ax[i], by[i] - ay[i]);
       if (d <= EPS) continue; // hold
       const steps = (D * 5) / d;
@@ -112,7 +138,8 @@ export function computeTransition(input: TransitionInput): RawIssue[] {
     const count = from.startCount + k;
     const t = single ? 0 : k / D;
     for (let i = 0; i < n; i++) {
-      const p = linearPath.pointAt({ x: ax[i], y: ay[i] }, { x: bx[i], y: by[i] }, t, undefined as never);
+      const w = wps[i];
+      const p = w ? pointAtWaypoints(w, k) : linearPath.pointAt({ x: ax[i], y: ay[i] }, { x: bx[i], y: by[i] }, t, undefined as never);
       px[i] = p.x;
       py[i] = p.y;
     }
@@ -188,24 +215,35 @@ export function computeTransition(input: TransitionInput): RawIssue[] {
 
   // ---- jalur menyilang ----
   if (!single && n > 1) {
-    const moving: number[] = [];
-    for (let i = 0; i < n; i++) if (Math.hypot(bx[i] - ax[i], by[i] - ay[i]) > EPS) moving.push(i);
-    moving.sort((i, j) => Math.min(ax[i], bx[i]) - Math.min(ax[j], bx[j]));
-    for (let u = 0; u < moving.length; u++) {
-      const i = moving[u];
-      const maxXi = Math.max(ax[i], bx[i]);
-      const minYi = Math.min(ay[i], by[i]);
-      const maxYi = Math.max(ay[i], by[i]);
-      for (let v = u + 1; v < moving.length; v++) {
-        const j = moving[v];
-        if (Math.min(ax[j], bx[j]) > maxXi + EPS) break;
-        if (Math.max(ay[j], by[j]) < minYi - EPS || Math.min(ay[j], by[j]) > maxYi + EPS) continue;
-        const hit = properCrossing(ax[i], ay[i], bx[i], by[i], ax[j], ay[j], bx[j], by[j]);
+    interface Seg { o: number; x1: number; y1: number; x2: number; y2: number; minX: number; maxX: number; minY: number; maxY: number }
+    const segs: Seg[] = [];
+    for (let i = 0; i < n; i++) {
+      const w = wps[i];
+      const legs = w
+        ? legsOf(w).map((l) => [l.from.x, l.from.y, l.to.x, l.to.y] as const)
+        : [[ax[i], ay[i], bx[i], by[i]] as const];
+      for (const [x1, y1, x2, y2] of legs) {
+        if (Math.hypot(x2 - x1, y2 - y1) <= EPS) continue;
+        segs.push({ o: i, x1, y1, x2, y2, minX: Math.min(x1, x2), maxX: Math.max(x1, x2), minY: Math.min(y1, y2), maxY: Math.max(y1, y2) });
+      }
+    }
+    segs.sort((p, q) => p.minX - q.minX);
+    const reported = new Set<string>();
+    for (let u = 0; u < segs.length; u++) {
+      const si = segs[u];
+      for (let v = u + 1; v < segs.length; v++) {
+        const sj = segs[v];
+        if (sj.minX > si.maxX + EPS) break;
+        if (sj.o === si.o) continue;
+        if (sj.maxY < si.minY - EPS || sj.minY > si.maxY + EPS) continue;
+        const hit = properCrossing(si.x1, si.y1, si.x2, si.y2, sj.x1, sj.y1, sj.x2, sj.y2);
         if (!hit) continue;
-        if (collidedPairs.has(pairKey(ids[i], ids[j]))) continue;
+        const key = pairKey(ids[si.o], ids[sj.o]);
+        if (collidedPairs.has(key) || reported.has(key)) continue;
+        reported.add(key);
         out.push({
           ...base, kind: "path-cross", count: from.startCount, endCount: from.startCount,
-          performerIds: [...sortedPair(ids[i], ids[j])], at: [hit],
+          performerIds: [...sortedPair(ids[si.o], ids[sj.o])], at: [hit],
         });
       }
     }

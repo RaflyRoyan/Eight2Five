@@ -47,7 +47,7 @@ describe("format v5", () => {
     const back = parseShow(serializeShow(s));
     expect(back.groups[0].shape).toBe("triangle");
     expect(JSON.parse(serializeShow(s)).version).toBe(CURRENT_VERSION);
-    expect(CURRENT_VERSION).toBe(5);
+    expect(CURRENT_VERSION).toBeGreaterThanOrEqual(5);
   });
   it("file v4 lama tetap terbuka", () => {
     const s = createEmptyShow("lama");

@@ -1,6 +1,6 @@
 import type { ValidationIssue, Validator } from "../contracts";
 import { fieldKey } from "../field";
-import type { Positions, Show, ValidationSettings } from "../model";
+import type { DrillSet, Positions, Show, ValidationSettings } from "../model";
 import { sortedSets } from "../playback/positionAt";
 import { displayCount } from "../tempo/tempoMap";
 import { computeTransition, type RawIssue, type TransitionInput } from "./transition";
@@ -20,12 +20,23 @@ function positionsKey(p: Positions): string {
   return k;
 }
 
+const cpKeyCache = new WeakMap<object, string>();
+function checkpointsKey(c: DrillSet["checkpoints"]): string {
+  if (!c) return "";
+  let k = cpKeyCache.get(c);
+  if (k === undefined) {
+    k = Object.keys(c).map((id) => `${id}=${(c[id] ?? []).map((p) => `${p.x},${p.y},${p.count}`).join("/")}`).join(";");
+    cpKeyCache.set(c, k);
+  }
+  return k;
+}
+
 export function transitionKey(t: TransitionInput): string {
   const s = t.settings;
   return [
     t.from.id, t.fromIndex, t.to?.id ?? "-", t.from.startCount, t.from.durationCounts, t.includeStart ? 1 : 0, fieldKey(t.field),
     s.minDistanceYards, s.minStepsToFive, s.checkBounds ? 1 : 0,
-    positionsKey(t.from.positions), t.to ? positionsKey(t.to.positions) : "-",
+    positionsKey(t.from.positions), t.to ? positionsKey(t.to.positions) : "-", checkpointsKey(t.from.checkpoints),
   ].join("|");
 }
 

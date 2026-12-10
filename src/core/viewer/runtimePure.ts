@@ -5,6 +5,18 @@
 export const VIEWER_PURE_JS = String.raw`
 function ddClone(m) { var o = {}; for (var k in m) o[k] = m[k].slice(); return o; }
 function ddSorted(D) { return D.sets.slice().sort(function (a, b) { return a.start - b.start; }); }
+function ddAlong(a, b, dur, cp, k) {
+  var w = [[0, a[0], a[1]]], i;
+  for (i = 0; i < cp.length; i++) w.push([cp[i][2], cp[i][0], cp[i][1]]);
+  w.push([dur, b[0], b[1]]);
+  if (k <= 0) return [a[0], a[1]];
+  if (k >= dur) return [b[0], b[1]];
+  for (i = 0; i < w.length - 1; i++) {
+    var p = w[i], q = w[i + 1];
+    if (k <= q[0]) { var sp = q[0] - p[0]; if (sp <= 0) return [q[1], q[2]]; var u = (k - p[0]) / sp; return [p[1] + (q[1] - p[1]) * u, p[2] + (q[2] - p[2]) * u]; }
+  }
+  return [b[0], b[1]];
+}
 function ddMix(S, count, key, dims) {
   var out = {};
   if (!S.length) return out;
@@ -21,6 +33,7 @@ function ddMix(S, count, key, dims) {
   for (id in ids) {
     var a = A[id], b = B[id];
     if (!a || !b) { out[id] = (a || b).slice(); continue; }
+    if (key === 'pos' && from.cp && from.cp[id] && from.cp[id].length && from.dur > 0) { out[id] = ddAlong(a, b, from.dur, from.cp[id], count - from.start); continue; }
     var r = [];
     for (i = 0; i < dims; i++) r.push(t <= 0 ? a[i] : t >= 1 ? b[i] : a[i] + (b[i] - a[i]) * t);
     out[id] = r;

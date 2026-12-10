@@ -1,5 +1,6 @@
 import type { DotBookRow, ExportOptions } from "../contracts";
 import type { Point, Show } from "../model";
+import { legsOf, waypointsOf } from "../checkpoints";
 import { toNotation } from "../notation";
 import { assertValidExportOptions, selectedSetIndices } from "./options";
 
@@ -51,6 +52,34 @@ export function buildDotBook(show: Show, options: ExportOptions): DotBookRow[] {
       if (!pos) continue;
       const prevSet = i > 0 ? show.sets[i - 1] : null;
       const prev = prevSet?.positions[perf.id] ?? null;
+      let legFrom = prev;
+      let legCounts = prevSet?.durationCounts ?? 0;
+      if (prev && prevSet) {
+        // Checkpoint: satu baris per titik singgah, lalu baris set memakai segmen terakhir.
+        const wps = waypointsOf(prev, pos, prevSet.durationCounts, prevSet.checkpoints?.[perf.id]);
+        const legs = legsOf(wps);
+        if (legs.length > 1) {
+          legs.slice(0, -1).forEach((leg, n) => {
+            rows.push({
+              performerId: perf.id,
+              performerLabel: perf.label,
+              setId: set.id,
+              setName: `${set.name} (checkpoint ${n + 1})`,
+              setIndex: i,
+              startCount: prevSet.startCount + leg.startOffset + leg.counts + 1,
+              durationCounts: leg.counts,
+              coordinates: { x: leg.to.x, y: leg.to.y },
+              notation: toNotation(leg.to, show.field, { hash: show.hashStandard, stepPrecision: options.stepPrecision }),
+              stepsToFive: computeStepsToFive(leg.from, leg.to, leg.counts),
+              direction: computeDirection(leg.from, leg.to),
+              checkpoint: n + 1,
+            });
+          });
+          const lastLeg = legs[legs.length - 1];
+          legFrom = lastLeg.from;
+          legCounts = lastLeg.counts;
+        }
+      }
       rows.push({
         performerId: perf.id,
         performerLabel: perf.label,
@@ -61,8 +90,8 @@ export function buildDotBook(show: Show, options: ExportOptions): DotBookRow[] {
         durationCounts: set.durationCounts,
         coordinates: { x: pos.x, y: pos.y },
         notation: toNotation(pos, show.field, { hash: show.hashStandard, stepPrecision: options.stepPrecision }),
-        stepsToFive: prev && prevSet ? computeStepsToFive(prev, pos, prevSet.durationCounts) : null,
-        direction: prev ? computeDirection(prev, pos) : null,
+        stepsToFive: legFrom && prevSet ? computeStepsToFive(legFrom, pos, legCounts) : null,
+        direction: legFrom ? computeDirection(legFrom, pos) : null,
       });
     }
   }

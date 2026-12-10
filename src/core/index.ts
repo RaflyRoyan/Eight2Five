@@ -18,3 +18,4 @@ export * from "./measure";
 export * from "./ruler";
 export * from "./bulk";
 export * from "./performerShape";
+export * from "./checkpoints";

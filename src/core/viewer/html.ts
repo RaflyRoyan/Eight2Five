@@ -1,6 +1,7 @@
 import { buildFieldBackground } from "../export-data/chart";
 import type { Show } from "../model";
 import { shapeOfPerformer } from "../performerShape";
+import { cleanCheckpoints } from "../checkpoints";
 import { sortedSets } from "../playback/positionAt";
 import { VIEWER_PURE_JS } from "./runtimePure";
 import { VIEWER_CSS, VIEWER_UI_JS } from "./runtimeUi";
@@ -14,6 +15,15 @@ export interface ViewerOptions {
 
 const FIELD_SCALE = 10;
 
+/** Checkpoint per performer sebagai [x, y, count]; hanya yang sah. */
+function viewerCheckpoints(cps: Show["sets"][number]["checkpoints"], dur: number): { cp?: Record<string, number[][]> } {
+  if (!cps) return {};
+  const entries = Object.entries(cps)
+    .map(([id, list]) => [id, cleanCheckpoints(list, dur).map((c) => [Math.round(c.x * 1000) / 1000, Math.round(c.y * 1000) / 1000, c.count])] as const)
+    .filter(([, list]) => list.length > 0);
+  return entries.length ? { cp: Object.fromEntries(entries) } : {};
+}
+
 /** Data show yang dibenamkan: ringkas, hanya yang dibutuhkan viewer. Posisi yard sebagai pasangan [x, y]. */
 export function buildViewerData(show: Show, opts: ViewerOptions = {}): Record<string, unknown> {
   const bg = buildFieldBackground(show, FIELD_SCALE, opts.showGrid ?? true);
@@ -25,6 +35,7 @@ export function buildViewerData(show: Show, opts: ViewerOptions = {}): Record<st
     pos: Object.fromEntries(Object.entries(s.positions).map(([id, p]) => [id, [round(p.x), round(p.y)]])),
     pl: Object.fromEntries(Object.entries(s.propPlacements ?? {}).map(([id, p]) => [id, [round(p.x), round(p.y), round(p.rotation)]])),
     ...(s.notes?.trim() ? { notes: s.notes.trim() } : {}),
+    ...viewerCheckpoints(s.checkpoints, s.durationCounts),
   }));
   return {
     name: show.name,

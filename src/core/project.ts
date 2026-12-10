@@ -69,6 +69,11 @@ function v4ToV5(show: unknown): unknown {
   return show;
 }
 
+/** v5 → v6: set boleh punya checkpoint (opsional); data lama sah apa adanya. */
+function v5ToV6(show: unknown): unknown {
+  return show;
+}
+
 /** Migrasi bertahap: tiap versi lama → versi berikutnya. */
 function migrate(file: { version: number; show: unknown }): { version: number; show: unknown } {
   let f = file;
@@ -76,6 +81,7 @@ function migrate(file: { version: number; show: unknown }): { version: number; s
   if (f.version === 2) f = { version: 3, show: v2ToV3(f.show) };
   if (f.version === 3) f = { version: 4, show: v3ToV4(f.show) };
   if (f.version === 4) f = { version: 5, show: v4ToV5(f.show) };
+  if (f.version === 5) f = { version: 6, show: v5ToV6(f.show) };
   return f;
 }
 
@@ -157,6 +163,15 @@ function assertShow(s: unknown): asserts s is Show {
       for (const sk of set.sketches) {
         const okPts = isObject(sk) && Array.isArray(sk.points) && sk.points.length >= 2 && sk.points.every((q) => isObject(q) && Number.isFinite(q.x) && Number.isFinite(q.y));
         if (!isObject(sk) || typeof sk.id !== "string" || !["line", "free", "circle"].includes(sk.kind as string) || !okPts) throw new Error("Format file tidak valid: sketsa");
+      }
+    }
+    if (set.checkpoints !== undefined) {
+      if (!isObject(set.checkpoints)) throw new Error("Format file tidak valid: checkpoints");
+      for (const list of Object.values(set.checkpoints)) {
+        if (!Array.isArray(list)) throw new Error("Format file tidak valid: checkpoints (daftar)");
+        for (const c of list) {
+          if (!isObject(c) || typeof c.id !== "string" || !Number.isFinite(c.x) || !Number.isFinite(c.y) || !Number.isInteger(c.count)) throw new Error("Format file tidak valid: checkpoint");
+        }
       }
     }
     if (set.notes !== undefined && typeof set.notes !== "string") throw new Error("Format file tidak valid: catatan set");

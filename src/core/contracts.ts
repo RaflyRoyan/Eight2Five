@@ -91,6 +91,8 @@ export interface DotBookRow {
   stepsToFive: number | null;
   /** Arah gerak, mis. "toward Side 2 / back" ; null jika tidak bergerak. */
   direction: string | null;
+  /** Nomor checkpoint (1-based) bila baris ini titik singgah di jalur menuju set ini, bukan set itu sendiri. */
+  checkpoint?: number;
 }
 
 export type ExportKind = "drill-chart" | "dot-book" | "binder" | "production-sheet";

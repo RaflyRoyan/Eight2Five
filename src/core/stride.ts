@@ -1,5 +1,6 @@
 import type { Point, Show } from "./model";
 import { computeStepsToFive } from "./export-data/dotbook";
+import { legsOf, waypointsOf } from "./checkpoints";
 
 export type StrideZone = "ok" | "warn" | "bad";
 
@@ -29,9 +30,11 @@ export function strideSegments(show: Show, setIndex: number): StrideSegment[] {
   for (const [id, to] of Object.entries(cur.positions)) {
     const from = prev.positions[id];
     if (!from) continue;
-    const n = computeStepsToFive(from, to, prev.durationCounts);
-    if (n === null) continue;
-    out.push({ performerId: id, from, to, stepsToFive: n, zone: strideZone(n, show.validation.minStepsToFive) });
+    for (const leg of legsOf(waypointsOf(from, to, prev.durationCounts, prev.checkpoints?.[id]))) {
+      const n = computeStepsToFive(leg.from, leg.to, leg.counts);
+      if (n === null) continue;
+      out.push({ performerId: id, from: leg.from, to: leg.to, stepsToFive: n, zone: strideZone(n, show.validation.minStepsToFive) });
+    }
   }
   return out;
 }

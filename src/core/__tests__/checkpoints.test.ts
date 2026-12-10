@@ -1,0 +1,210 @@
+import { describe, expect, it } from "vitest";
+import { cleanCheckpoints, fitCheckpoints, insertCheckpoint, legsOf, pointAtWaypoints, waypointsOf } from "../checkpoints";
+import { copySets, pasteSets } from "../clipboard";
+import { buildDotBook } from "../export-data/dotbook";
+import { buildDrillChartPage } from "../export-data/chart";
+import type { Checkpoint, Show } from "../model";
+import { addPerformer, addSet, deletePerformers, deleteSet, duplicateSet, setCheckpoints, updateSet } from "../ops";
+import { positionAt } from "../playback";
+import { createEmptyShow, parseShow, serializeShow } from "../project";
+import { strideSegments } from "../stride";
+import { validateShow } from "../validation";
+import { buildViewerData } from "../viewer/html";
+import { VIEWER_PURE_JS } from "../viewer/runtimePure";
+import { DEFAULT_VALIDATION } from "../model";
+
+const cp = (id: string, x: number, y: number, count: number): Checkpoint => ({ id, x, y, count });
+
+/** Dua set, performer a bergerak (0,10) -> (20,10) dalam 8 count. */
+function twoSets(): Show {
+  let s = createEmptyShow("t");
+  s = addPerformer(s, "set-1", { x: 0, y: 10 }, "a");
+  s = addSet(s, "set-1", "set-2");
+  s = { ...s, sets: s.sets.map((x, i) => (i === 1 ? { ...x, positions: { a: { x: 20, y: 10 } } } : { ...x, durationCounts: 8 })) };
+  return s;
+}
+
+describe("cleanCheckpoints", () => {
+  it("buang yang di luar rentang, tidak bulat, kembar; urutkan", () => {
+    const out = cleanCheckpoints([cp("a", 0, 0, 5), cp("b", 0, 0, 0), cp("c", 0, 0, 8), cp("d", 0, 0, 2.5), cp("e", 0, 0, 3), cp("f", 0, 0, 3), cp("g", NaN, 0, 4)], 8);
+    expect(out.map((c) => c.id)).toEqual(["e", "a"]);
+  });
+  it("durasi terlalu pendek tidak punya checkpoint", () => {
+    expect(cleanCheckpoints([cp("a", 0, 0, 1)], 1)).toEqual([]);
+  });
+});
+
+describe("jalur", () => {
+  const w = waypointsOf({ x: 0, y: 0 }, { x: 10, y: 10 }, 8, [cp("c", 10, 0, 4)]);
+  it("titik pada count: segmen lurus, kecepatan tetap per segmen", () => {
+    expect(pointAtWaypoints(w, 0)).toEqual({ x: 0, y: 0 });
+    expect(pointAtWaypoints(w, 2)).toEqual({ x: 5, y: 0 });
+    expect(pointAtWaypoints(w, 4)).toEqual({ x: 10, y: 0 });
+    expect(pointAtWaypoints(w, 6)).toEqual({ x: 10, y: 5 });
+    expect(pointAtWaypoints(w, 8)).toEqual({ x: 10, y: 10 });
+    expect(pointAtWaypoints(w, 99)).toEqual({ x: 10, y: 10 });
+  });
+  it("legsOf", () => {
+    const legs = legsOf(w);
+    expect(legs.map((l) => [l.startOffset, l.counts, l.last])).toEqual([[0, 4, false], [4, 4, true]]);
+  });
+});
+
+describe("insertCheckpoint", () => {
+  it("count sebanding jarak dan urut", () => {
+    const r = insertCheckpoint({ x: 0, y: 0 }, { x: 10, y: 0 }, 8, undefined, { x: 5, y: 0 }, "n")!;
+    expect(r).toHaveLength(1);
+    expect(r[0].count).toBe(4);
+  });
+  it("memilih segmen yang paling sedikit menambah jalur", () => {
+    const first = insertCheckpoint({ x: 0, y: 0 }, { x: 20, y: 0 }, 12, undefined, { x: 10, y: 5 }, "a")!;
+    const second = insertCheckpoint({ x: 0, y: 0 }, { x: 20, y: 0 }, 12, first, { x: 15, y: 5 }, "b")!;
+    expect(second.map((c) => c.id)).toEqual(["a", "b"]);
+    expect(second[0].count).toBeLessThan(second[1].count);
+  });
+  it("tanpa ruang: null", () => {
+    expect(insertCheckpoint({ x: 0, y: 0 }, { x: 10, y: 0 }, 1, undefined, { x: 5, y: 0 }, "n")).toBeNull();
+    expect(insertCheckpoint({ x: 0, y: 0 }, { x: 10, y: 0 }, 2, [cp("a", 5, 0, 1)], { x: 5, y: 1 }, "n")).toBeNull();
+  });
+});
+
+describe("fitCheckpoints", () => {
+  it("skala saat durasi berubah dan buang yang tidak muat", () => {
+    const out = fitCheckpoints([cp("a", 0, 0, 2), cp("b", 0, 0, 6)], 8, 16);
+    expect(out.map((c) => c.count)).toEqual([4, 12]);
+    expect(fitCheckpoints([cp("a", 0, 0, 2), cp("b", 0, 0, 3)], 8, 1)).toEqual([]);
+  });
+});
+
+describe("positionAt dengan checkpoint", () => {
+  it("lewat checkpoint, tanpa checkpoint tetap lurus", () => {
+    const base = twoSets();
+    expect(positionAt(base, 4).a).toEqual({ x: 10, y: 10 });
+    const withCp = setCheckpoints(base, "set-1", "a", [cp("c", 10, 20, 4)]);
+    expect(positionAt(withCp, 4).a).toEqual({ x: 10, y: 20 });
+    expect(positionAt(withCp, 0).a).toEqual({ x: 0, y: 10 });
+    expect(positionAt(withCp, 8).a).toEqual({ x: 20, y: 10 });
+    expect(positionAt(withCp, 6).a).toEqual({ x: 15, y: 15 });
+  });
+});
+
+describe("validasi", () => {
+  /** a: kiri ke kanan, b: kanan ke kiri di y yang sama => tabrakan di tengah. */
+  function headOn(): Show {
+    let s = createEmptyShow("t");
+    s = addPerformer(s, "set-1", { x: 0, y: 10 }, "a");
+    s = addPerformer(s, "set-1", { x: 20, y: 10 }, "b");
+    s = addSet(s, "set-1", "set-2");
+    s = {
+      ...s,
+      sets: s.sets.map((x, i) => (i === 1 ? { ...x, positions: { a: { x: 20, y: 10 }, b: { x: 0, y: 10 } } } : { ...x, durationCounts: 16 })),
+    };
+    return s;
+  }
+  it("tabrakan hilang bila satu performer lewat checkpoint", () => {
+    const s = headOn();
+    const kinds = (sh: Show) => validateShow(sh, { ...DEFAULT_VALIDATION }).map((i) => i.kind);
+    expect(kinds(s)).toContain("collision");
+    const fixed = setCheckpoints(s, "set-1", "a", [cp("c", 10, 14, 8)]);
+    expect(kinds(fixed)).not.toContain("collision");
+  });
+  it("langkah terlalu besar dinilai per segmen", () => {
+    const s = setCheckpoints(twoSets(), "set-1", "a", [cp("c", 0.5, 10, 1)]); // 0.5 yd dalam 1 count, lalu 19.5 yd dalam 7 count
+    const issues = validateShow(s, { ...DEFAULT_VALIDATION, minStepsToFive: 6, minDistanceYards: 0 });
+    const big = issues.find((i) => i.kind === "step-too-large");
+    expect(big).toBeDefined();
+  });
+  it("cache memakai checkpoint sebagai kunci", () => {
+    const s = headOn();
+    const a = validateShow(s, { ...DEFAULT_VALIDATION });
+    const b = validateShow(setCheckpoints(s, "set-1", "a", [cp("c", 10, 14, 8)]), { ...DEFAULT_VALIDATION });
+    expect(a.length).not.toBe(b.length);
+  });
+});
+
+describe("operasi set", () => {
+  it("hapus performer menghapus checkpoint-nya", () => {
+    const s = setCheckpoints(twoSets(), "set-1", "a", [cp("c", 5, 5, 4)]);
+    const after = deletePerformers(s, ["a"]);
+    expect(after.sets[0].checkpoints).toBeUndefined();
+  });
+  it("set baru mengambil alih jalur menuju set berikutnya", () => {
+    const s = setCheckpoints(twoSets(), "set-1", "a", [cp("c", 5, 5, 4)]);
+    const inserted = duplicateSet(s, "set-1", "dup");
+    expect(inserted.sets[0].checkpoints).toBeUndefined();
+    expect(inserted.sets[1].id).toBe("dup");
+    expect(inserted.sets[1].checkpoints?.a).toHaveLength(1);
+    expect(inserted.sets[1].checkpoints?.a[0]).toMatchObject({ x: 5, y: 5, count: 4 });
+  });
+  it("hapus set: set sebelumnya kehilangan checkpoint yang tujuannya hilang", () => {
+    let s = twoSets();
+    s = addSet(s, "set-2", "set-3");
+    s = setCheckpoints(s, "set-1", "a", [cp("c", 5, 5, 4)]);
+    const after = deleteSet(s, "set-2");
+    expect(after.sets[0].checkpoints).toBeUndefined();
+  });
+  it("ubah durasi menyesuaikan count", () => {
+    const s = setCheckpoints(twoSets(), "set-1", "a", [cp("c", 5, 5, 4)]);
+    const after = updateSet(s, "set-1", { durationCounts: 16 });
+    expect(after.sets[0].checkpoints?.a[0].count).toBe(8);
+    const tiny = updateSet(s, "set-1", { durationCounts: 1 });
+    expect(tiny.sets[0].checkpoints).toBeUndefined();
+  });
+});
+
+describe("format", () => {
+  it("round-trip dan validasi", () => {
+    const s = setCheckpoints(twoSets(), "set-1", "a", [cp("c", 5, 5, 4)]);
+    expect(parseShow(serializeShow(s)).sets[0].checkpoints?.a[0].count).toBe(4);
+    const bad = { ...s, sets: [{ ...s.sets[0], checkpoints: { a: [{ id: "x", x: 1, y: 1, count: 2.5 }] } }, s.sets[1]] };
+    expect(() => parseShow(JSON.stringify({ version: 6, show: bad }))).toThrow(/checkpoint/);
+  });
+});
+
+describe("ekspor", () => {
+  const s = setCheckpoints(twoSets(), "set-1", "a", [cp("c", 10, 20, 4)]);
+  it("dot book: baris checkpoint lalu baris set memakai segmen terakhir", () => {
+    const rows = buildDotBook(s, { kind: "dot-book", paper: "A4", showGhost: false, stepPrecision: 0.5 });
+    const mine = rows.filter((r) => r.setIndex === 1);
+    expect(mine.map((r) => r.checkpoint)).toEqual([1, undefined]);
+    expect(mine[0].coordinates).toEqual({ x: 10, y: 20 });
+    expect(mine[0].startCount).toBe(5); // count 4 dari awal set 1 => tampil 5
+    expect(mine[0].durationCounts).toBe(4);
+    expect(mine[1].durationCounts).toBe(8);
+    expect(mine[1].stepsToFive).not.toBeNull();
+  });
+  it("stride: satu segmen per leg", () => {
+    expect(strideSegments(s, 1)).toHaveLength(2);
+  });
+  it("PDF: ghost-path per segmen dan penanda checkpoint", () => {
+    const page = buildDrillChartPage({ show: s, paper: "A4", showGhost: true, performers: s.performers }, 1);
+    expect(page.items.filter((i) => i.tag === "ghost-path")).toHaveLength(2);
+    expect(page.items.filter((i) => i.tag === "checkpoint")).toHaveLength(1);
+  });
+  it("viewer: posisi sama dengan inti", () => {
+    const D = buildViewerData(s) as { sets: unknown[] };
+    const pure = new Function(VIEWER_PURE_JS + "; return { ddSorted: ddSorted, ddPositionsAt: ddPositionsAt };")() as {
+      ddSorted: (d: unknown) => unknown[];
+      ddPositionsAt: (s: unknown[], c: number) => Record<string, number[]>;
+    };
+    const S = pure.ddSorted(D);
+    for (const c of [0, 1, 3.5, 4, 5, 6.5, 8, 9]) {
+      const core = positionAt(s, c).a;
+      const js = pure.ddPositionsAt(S, c).a;
+      expect(js[0]).toBeCloseTo(core.x, 3);
+      expect(js[1]).toBeCloseTo(core.y, 3);
+    }
+  });
+});
+
+describe("salin/tempel set", () => {
+  it("checkpoint ikut untuk transisi di dalam tempelan, bukan set terakhir", () => {
+    const s = setCheckpoints(twoSets(), "set-1", "a", [cp("c", 5, 5, 4)]);
+    const clip = copySets(s, ["set-1", "set-2"])!;
+    const r = pasteSets(s, "set-2", clip);
+    const inserted = r.show.sets.filter((x) => r.insertedSetIds.includes(x.id));
+    expect(inserted[0].checkpoints?.a).toHaveLength(1);
+    expect(inserted[1].checkpoints).toBeUndefined();
+    expect(r.show.sets[1].checkpoints).toBeUndefined();
+  });
+});

@@ -108,6 +108,16 @@ export interface DrillSet {
   notes?: string;
   /** Sketsa (garis bantu) pada set ini (v4). */
   sketches?: Sketch[];
+  /** Checkpoint per performer pada transisi set ini → set berikutnya (v6). Tanpa checkpoint = jalur lurus. */
+  checkpoints?: Record<string, Checkpoint[]>;
+}
+
+/** Titik singgah performer pada transisi set ini ke set berikutnya (v6). `count` = hitungan dari awal set ini. */
+export interface Checkpoint {
+  id: string;
+  x: number;
+  y: number;
+  count: number;
 }
 
 export interface TimeSignature {
@@ -166,7 +176,7 @@ export interface Show {
   validation: ValidationSettings;
 }
 
-export const CURRENT_VERSION = 5;
+export const CURRENT_VERSION = 6;
 
 /** Isi file .e2f di disk. */
 export interface DrillFile {
