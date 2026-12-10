@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { alignOp, counterMarchOp, distributeOp, flipOp, morphOp, pivotOp, pushOp, rotateOp, scaleOp, snapPositions, staggerOp, type AlignMode, type PivotAbout } from "../../core/shapes";
+import { alignOp, counterMarchOp, distributeOp, flipOp, morphOp, pivotOp, pushOp, rotateOp, scaleOp, snapPositions, staggerOp, straightenOp, type AlignMode, type PivotAbout } from "../../core/shapes";
 import { useState } from "react";
 import { fillSketch } from "../../core/sketch";
 import { selectCurrentSet } from "../../store/editor";
@@ -55,7 +55,7 @@ export function ShapePanel() {
   const selCount = useEditor((s) => s.selection.length);
   const hashStandard = useEditor((s) => s.show.hashStandard);
   const fieldType = useEditor((s) => s.show.field);
-  const showShapeSettings = t.active !== null && t.active !== "place";
+  const showShapeSettings = t.active !== null && t.active !== "place" && t.active !== "measure";
   const sketches = useEditor((s) => selectCurrentSet(s).sketches);
   const off = selCount === 0;
 
@@ -63,7 +63,9 @@ export function ShapePanel() {
     <div className="space-y-3 border-t border-gray-700 p-3">
       <h3 className="text-sm font-semibold text-gray-200">Bentuk &amp; operasi</h3>
       <p className="text-xs text-gray-400">
-        {t.active === "sketch"
+        {t.active === "measure"
+          ? "Ukur: drag dari titik awal ke titik akhir. Hasil tetap tampil sampai Esc. Titik tidak di-snap, jadi angka menunjukkan posisi sebenarnya."
+          : t.active === "sketch"
           ? "Sketsa: drag di kanvas untuk menggambar garis bantu (Esc = batal). Isi dengan performer terpilih lewat daftar sketsa di bawah."
           : t.active && t.active !== "place"
           ? `Alat aktif: ${t.active}. Drag di kanvas untuk menerapkan ke ${selCount} performer terpilih (Esc = batal).`
@@ -157,6 +159,14 @@ export function ShapePanel() {
               {a.label}
             </button>
           ))}
+        </div>
+      </div>
+
+      <div>
+        <div className="mb-1 text-xs text-gray-400">Luruskan (min. 2)</div>
+        <div className="flex gap-1">
+          <button className={b} disabled={off} title="Tarik performer ke garis lurus terbaik; miring kurang dari 3° dikunci horizontal/vertikal" onClick={() => applyToSelection((p, ids) => straightenOp(p, { ids }))}>Luruskan</button>
+          <button className={b} disabled={off} title="Luruskan lalu samakan jarak antar performer" onClick={() => applyToSelection((p, ids) => straightenOp(p, { ids, even: true }))}>+ Ratakan jarak</button>
         </div>
       </div>
 

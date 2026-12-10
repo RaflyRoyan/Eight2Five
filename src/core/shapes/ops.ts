@@ -178,3 +178,43 @@ export const morphOp: ShapeOperation<MorphParams> = (positions, { ids, target, t
   }
   return out;
 };
+
+export interface StraightenParams { ids: string[]; even?: boolean }
+/**
+ * Luruskan: proyeksikan performer ke garis lurus terbaik (kuadrat terkecil total) melalui centroid;
+ * urutan sepanjang garis dipertahankan. Garis yang miring kurang dari 3° dikunci tepat horizontal/vertikal. `even` = jarak antar performer disamakan antara dua ujung.
+ * Perlu >= 2 performer.
+ */
+export const straightenOp: ShapeOperation<StraightenParams> = (positions, { ids, even }) => {
+  const out = clonePositions(positions);
+  const list = presentIds(positions, ids);
+  if (list.length < 2) return out;
+  const pts = list.map((i) => positions[i]);
+  const c = centroid(pts);
+  let sxx = 0;
+  let syy = 0;
+  let sxy = 0;
+  for (const p of pts) {
+    const dx = p.x - c.x;
+    const dy = p.y - c.y;
+    sxx += dx * dx;
+    syy += dy * dy;
+    sxy += dx * dy;
+  }
+  let theta = 0.5 * Math.atan2(2 * sxy, sxx - syy);
+  // Hampir sejajar sumbu lapangan (dalam 3°) dianggap sejajar: kunci tepat horizontal/vertikal.
+  const SNAP = Math.sin((3 * Math.PI) / 180);
+  if (Math.abs(Math.sin(theta)) < SNAP) theta = 0;
+  else if (Math.abs(Math.cos(theta)) < SNAP) theta = Math.PI / 2;
+  const ux = Math.cos(theta);
+  const uy = Math.sin(theta);
+  const t = new Map(list.map((id) => [id, (positions[id].x - c.x) * ux + (positions[id].y - c.y) * uy] as const));
+  const sorted = [...list].sort((a, b) => t.get(a)! - t.get(b)!);
+  const lo = t.get(sorted[0])!;
+  const hi = t.get(sorted[sorted.length - 1])!;
+  sorted.forEach((id, k) => {
+    const tt = even ? lo + ((hi - lo) * k) / (sorted.length - 1) : t.get(id)!;
+    out[id] = { x: c.x + ux * tt, y: c.y + uy * tt };
+  });
+  return out;
+};

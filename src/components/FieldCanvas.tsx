@@ -1,10 +1,11 @@
 import Konva from "konva";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Circle, Layer, Rect, Stage } from "react-konva";
-import { groupKey, snapToStep, type Point } from "../core";
+import { YARDS_PER_STEP, groupKey, snapToStep, type Point } from "../core";
 import { PX_PER_YARD, fieldPixelSize, pxToYard, yardToPx } from "../render/coords";
 import { selectCurrentSet, useEditor } from "../store/editor";
 import { usePlayback } from "../store/slots/playback";
+import { useViewport } from "../store/slots/viewport";
 import { useUi } from "../store/ui";
 import { useRegistry } from "../features/registry";
 import { GridLayer } from "./GridLayer";
@@ -44,6 +45,10 @@ export function FieldCanvas() {
   const zoomRequest = useUi((s) => s.zoomRequest);
 
   const ft = show.field;
+  const pointerRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    useViewport.getState().set({ scale: view.scale, x: view.x, y: view.y, w: size.w, h: size.h });
+  }, [view, size]);
   const idx = show.sets.findIndex((s) => s.id === current.id);
   const prev = idx > 0 ? show.sets[idx - 1] : null;
 
@@ -130,6 +135,13 @@ export function FieldCanvas() {
 
   const onMouseMove = () => {
     const stage = stageRef.current!;
+    if (pointerRef.current) {
+      const w = stage.getRelativePointerPosition();
+      if (w) {
+        const y = pxToYard(w, ft);
+        pointerRef.current.textContent = `x ${y.x.toFixed(2)} yd (${(y.x / YARDS_PER_STEP).toFixed(1)} step) · y ${y.y.toFixed(2)} yd (${(y.y / YARDS_PER_STEP).toFixed(1)} step)`;
+      }
+    }
     if (panRef.current) {
       const p = stage.getPointerPosition()!;
       const s = panRef.current;
@@ -278,6 +290,7 @@ export function FieldCanvas() {
       ))}
       <div className="pointer-events-none absolute bottom-2 left-2 rounded bg-black/50 px-2 py-1 text-xs text-gray-300">
         {Math.round(view.scale * 100)}% · {PX_PER_YARD}px/yd · {f.w / PX_PER_YARD}×{(f.h / PX_PER_YARD).toFixed(1)} yd · scroll=zoom, Space/klik-kanan+drag=geser
+        <div ref={pointerRef} className="text-sky-300" />
       </div>
     </div>
   );

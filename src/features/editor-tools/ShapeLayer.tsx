@@ -1,6 +1,7 @@
 import Konva from "konva";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Circle, Layer, Line, Rect } from "react-konva";
+import { Circle, Label, Layer, Line, Rect, Tag, Text } from "react-konva";
+import { formatMeasurement, measureBetween } from "../../core/measure";
 import type { Point } from "../../core/model";
 import { placeFormation, shapeFromGesture, snapPoint, type Gesture } from "../../core/shapes";
 import { PERFORMER_RADIUS } from "../../components/PerformerNode";
@@ -27,6 +28,7 @@ export function ShapeLayer() {
   const ft = useEditor((s) => s.show.field);
   const uiTool = useUi((s) => s.tool);
   const [preview, setPreview] = useState<Preview | null>(null);
+  const [measured, setMeasured] = useState<{ a: Point; b: Point; scale: number } | null>(null);
   const gestureRef = useRef<Gesture | null>(null);
   const spaceRef = useRef(false);
 
@@ -41,7 +43,10 @@ export function ShapeLayer() {
   }, [uiTool]);
 
   // Ganti/matikan alat di tengah gestur → batalkan.
-  useEffect(() => cancel, [active, cancel]);
+  useEffect(() => {
+    setMeasured(null);
+    return cancel;
+  }, [active, cancel]);
 
   useEffect(() => {
     if (!active) return;
@@ -49,6 +54,7 @@ export function ShapeLayer() {
       if (e.code === "Space") spaceRef.current = e.type === "keydown";
       if (e.type === "keydown" && e.key === "Escape") {
         if (gestureRef.current) cancel();
+        else if (measured) setMeasured(null);
         else useToolStore.getState().setActive(null);
       }
     };
@@ -58,7 +64,7 @@ export function ShapeLayer() {
       window.removeEventListener("keydown", key);
       window.removeEventListener("keyup", key);
     };
-  }, [active, cancel]);
+  }, [active, cancel, measured]);
 
   const toYard = (stage: Konva.Stage, snap: boolean): Point | null => {
     const w = stage.getRelativePointerPosition();
@@ -71,6 +77,10 @@ export function ShapeLayer() {
 
   const refreshPreview = (g: Gesture, tool: Exclude<typeof active, null | "place">) => {
     const settings = useToolStore.getState().settings;
+    if (tool === "measure") {
+      setPreview({ dots: [], guide: [] });
+      return;
+    }
     if (tool === "sketch") {
       const pts = settings.sketchKind === "free" && g.path ? g.path : [g.start, g.end];
       setPreview({ dots: [], guide: pts.flatMap((p) => { const q = yardToPx(p, ft); return [q.x, q.y]; }) });
@@ -95,6 +105,7 @@ export function ShapeLayer() {
     setPreview(null);
     if (!g || !tool || tool === "place") return;
     const settings = useToolStore.getState().settings;
+    if (tool === "measure") return; // hasil ukur tetap tampil sampai Esc / ganti alat
     if (tool === "sketch") {
       const pts = settings.sketchKind === "free" && g.path ? g.path : [g.start, g.end];
       useEditor.getState().addSketch(settings.sketchKind, pts);
@@ -116,7 +127,7 @@ export function ShapeLayer() {
     if (e.evt.button !== 0 || spaceRef.current || isEditingLocked()) return;
     const stage = e.target.getStage()!;
     const st = useToolStore.getState();
-    const p = toYard(stage, active !== "place");
+    const p = toYard(stage, active !== "place" && active !== "measure");
     if (!p) return;
     if (active === "place") {
       const f = st.pendingFormation;
@@ -139,9 +150,11 @@ export function ShapeLayer() {
   const onMove = (e: Konva.KonvaEventObject<MouseEvent>) => {
     const g = gestureRef.current;
     if (!g || active === "place") return;
-    const p = toYard(e.target.getStage()!, true);
+    const stage = e.target.getStage()!;
+    const p = toYard(stage, active !== "measure");
     if (!p) return;
     g.end = p;
+    if (active === "measure") setMeasured({ a: g.start, b: p, scale: stage.scaleX() });
     if (active === "freehand" || (active === "sketch" && useToolStore.getState().settings.sketchKind === "free")) {
       const last = g.path![g.path!.length - 1];
       if (Math.hypot(p.x - last.x, p.y - last.y) >= MIN_FREEHAND_STEP_YD) g.path!.push(p);
@@ -154,6 +167,22 @@ export function ShapeLayer() {
   return (
     <Layer>
       <Rect x={-M} y={-M} width={f.w + 2 * M} height={f.h + 2 * M} fill="rgba(0,0,0,0.001)" onMouseDown={onDown} onMouseMove={onMove} />
+      {measured && (() => {
+        const a = yardToPx(measured.a, ft);
+        const b = yardToPx(measured.b, ft);
+        const k = 1 / measured.scale;
+        return (
+          <>
+            <Line points={[a.x, a.y, b.x, b.y]} stroke="#facc15" strokeWidth={1.5} strokeScaleEnabled={false} listening={false} />
+            <Circle x={a.x} y={a.y} radius={3 * k} fill="#facc15" listening={false} />
+            <Circle x={b.x} y={b.y} radius={3 * k} fill="#facc15" listening={false} />
+            <Label x={(a.x + b.x) / 2} y={(a.y + b.y) / 2 - 10 * k} listening={false}>
+              <Tag fill="rgba(17,24,39,0.9)" cornerRadius={3 * k} />
+              <Text text={formatMeasurement(measureBetween(measured.a, measured.b))} fontSize={12 * k} padding={4 * k} fill="#fde68a" />
+            </Label>
+          </>
+        );
+      })()}
       {preview && (
         <>
           <Line points={preview.guide} stroke="#60a5fa" strokeWidth={1.5} dash={[6, 4]} listening={false} />

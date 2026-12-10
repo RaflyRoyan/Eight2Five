@@ -30,6 +30,15 @@ export function ShapeToolbar() {
           useToolStore.getState().setActive(active === "sketch" ? null : "sketch");
         }}
       />
+      <IconButton
+        icon="ruler"
+        label="Ukur: drag dua titik untuk melihat jarak (yard dan step) dan sudut; berguna memeriksa kelurusan"
+        active={active === "measure"}
+        onClick={() => {
+          if (active !== "measure") useUi.getState().setTool("select");
+          useToolStore.getState().setActive(active === "measure" ? null : "measure");
+        }}
+      />
       {TOOLS.map((t) => (
         <IconButton
           key={t.id}

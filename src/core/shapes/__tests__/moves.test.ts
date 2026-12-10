@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Positions } from "../../model";
-import { MAX_POLYGON_SIDES, counterMarchOp, dist, morphOp, pivotOp, polygonShape, pushOp, shapeFromGesture, spiralShape, staggerOp, DEFAULT_TOOL_SETTINGS } from "../index";
+import { MAX_POLYGON_SIDES, counterMarchOp, dist, morphOp, pivotOp, polygonShape, pushOp, shapeFromGesture, spiralShape, staggerOp, straightenOp, DEFAULT_TOOL_SETTINGS } from "../index";
 
 const line = (n: number): Positions => Object.fromEntries(Array.from({ length: n }, (_, i) => [`p${i}`, { x: 10 + i * 2, y: 20 }]));
 const ids = (n: number) => Array.from({ length: n }, (_, i) => `p${i}`);
@@ -60,6 +60,10 @@ describe("staggerOp", () => {
     expect(out.p3.y).toBeCloseTo(21.25);
     expect(out.p1.x).toBeCloseTo(12);
   });
+  it("garis miring jelas tetap miring", () => {
+    const out = straightenOp({ a: { x: 0, y: 0 }, b: { x: 5.2, y: 4.8 }, c: { x: 10, y: 10 } }, { ids: ["a", "b", "c"] });
+    expect(out.c.y - out.a.y).toBeGreaterThan(5);
+  });
   it("kurang dari 2 performer tidak berubah", () => {
     expect(staggerOp(line(1), { ids: ids(1), offset: 2 })).toEqual(line(1));
   });
@@ -110,5 +114,28 @@ describe("spiralShape dan polygonShape", () => {
     const b = shapeFromGesture("polygon", line(6), ids(6), g, DEFAULT_TOOL_SETTINGS);
     expect(dist(a.p0, start)).toBeCloseTo(10, 3);
     for (const id of ids(6)) expect(dist(b[id], start)).toBeGreaterThan(5);
+  });
+});
+
+describe("straightenOp", () => {
+  const wobbly: Positions = { a: { x: 0, y: 0.3 }, b: { x: 5, y: -0.2 }, c: { x: 10, y: 0.25 }, d: { x: 15, y: -0.3 } };
+  it("meluruskan ke satu garis (semua y sama untuk garis horizontal)", () => {
+    const out = straightenOp(wobbly, { ids: ["a", "b", "c", "d"] });
+    const ys = Object.values(out).map((p) => p.y);
+    expect(new Set(ys.map((y) => y.toFixed(9))).size).toBe(1); // tepat horizontal
+    expect(out.a.x).toBeCloseTo(0, 0);
+  });
+  it("even: jarak antar performer sama", () => {
+    const out = straightenOp({ a: { x: 0, y: 0 }, b: { x: 3, y: 0 }, c: { x: 10, y: 0 }, d: { x: 12, y: 0 } }, { ids: ["a", "b", "c", "d"], even: true });
+    expect(out.b.x).toBeCloseTo(4);
+    expect(out.c.x).toBeCloseTo(8);
+  });
+  it("garis vertikal tetap vertikal", () => {
+    const out = straightenOp({ a: { x: 5, y: 0 }, b: { x: 5.2, y: 4 }, c: { x: 4.8, y: 8 } }, { ids: ["a", "b", "c"] });
+    expect(out.a.x).toBeCloseTo(out.c.x, 9);
+    expect(out.b.x).toBeCloseTo(out.a.x, 9);
+  });
+  it("kurang dari 2 performer tidak berubah", () => {
+    expect(straightenOp({ a: { x: 1, y: 2 } }, { ids: ["a"] })).toEqual({ a: { x: 1, y: 2 } });
   });
 });

@@ -14,3 +14,5 @@ export * from "./clipboard";
 export * from "./stride";
 export * from "./viewer/html";
 export * from "./score";
+export * from "./measure";
+export * from "./ruler";
