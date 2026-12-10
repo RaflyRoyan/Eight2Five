@@ -2,6 +2,7 @@ import Konva from "konva";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Circle, Label, Layer, Line, Rect, Tag, Text } from "react-konva";
 import { formatMeasurement, measureBetween } from "../../core/measure";
+import { bulkPoints } from "../../core/bulk";
 import type { Point } from "../../core/model";
 import { placeFormation, shapeFromGesture, snapPoint, type Gesture } from "../../core/shapes";
 import { PERFORMER_RADIUS } from "../../components/PerformerNode";
@@ -81,6 +82,13 @@ export function ShapeLayer() {
       setPreview({ dots: [], guide: [] });
       return;
     }
+    if (tool === "bulk") {
+      setPreview({
+        dots: bulkPoints(useToolStore.getState().bulk, g).map((p) => yardToPx(p, ft)),
+        guide: [g.start, g.end].flatMap((p) => { const q = yardToPx(p, ft); return [q.x, q.y]; }),
+      });
+      return;
+    }
     if (tool === "sketch") {
       const pts = settings.sketchKind === "free" && g.path ? g.path : [g.start, g.end];
       setPreview({ dots: [], guide: pts.flatMap((p) => { const q = yardToPx(p, ft); return [q.x, q.y]; }) });
@@ -105,6 +113,11 @@ export function ShapeLayer() {
     setPreview(null);
     if (!g || !tool || tool === "place") return;
     const settings = useToolStore.getState().settings;
+    if (tool === "bulk") {
+      const st = useToolStore.getState();
+      useEditor.getState().addPerformersAt(bulkPoints(st.bulk, g), st.bulkGroupId);
+      return;
+    }
     if (tool === "measure") return; // hasil ukur tetap tampil sampai Esc / ganti alat
     if (tool === "sketch") {
       const pts = settings.sketchKind === "free" && g.path ? g.path : [g.start, g.end];

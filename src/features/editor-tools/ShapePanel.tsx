@@ -55,7 +55,8 @@ export function ShapePanel() {
   const selCount = useEditor((s) => s.selection.length);
   const hashStandard = useEditor((s) => s.show.hashStandard);
   const fieldType = useEditor((s) => s.show.field);
-  const showShapeSettings = t.active !== null && t.active !== "place" && t.active !== "measure";
+  const showShapeSettings = t.active !== null && t.active !== "place" && t.active !== "measure" && t.active !== "bulk";
+  const groups = useEditor((s) => s.show.groups);
   const sketches = useEditor((s) => selectCurrentSet(s).sketches);
   const off = selCount === 0;
 
@@ -63,7 +64,9 @@ export function ShapePanel() {
     <div className="space-y-3 border-t border-gray-700 p-3">
       <h3 className="text-sm font-semibold text-gray-200">Bentuk &amp; operasi</h3>
       <p className="text-xs text-gray-400">
-        {t.active === "measure"
+        {t.active === "bulk"
+          ? "+ Banyak: drag di kanvas untuk menaruh performer baru sepanjang garis/lingkaran/blok. Bisa langsung masuk grup. Maksimal 25 sekali buat; satu undo."
+          : t.active === "measure"
           ? "Ukur: drag dari titik awal ke titik akhir. Hasil tetap tampil sampai Esc. Titik tidak di-snap, jadi angka menunjukkan posisi sebenarnya."
           : t.active === "sketch"
           ? "Sketsa: drag di kanvas untuk menggambar garis bantu (Esc = batal). Isi dengan performer terpilih lewat daftar sketsa di bawah."
@@ -90,6 +93,45 @@ export function ShapePanel() {
           ))}
         </div>
       </div>
+
+      {t.active === "bulk" && (
+        <div className="space-y-2 rounded border border-gray-700 p-2">
+          <Row label="Bentuk">
+            <select
+              className="rounded bg-gray-800 px-1 py-0.5 text-gray-100"
+              value={t.bulk.kind}
+              onChange={(e) => t.patchBulk({ kind: e.target.value === "circle" ? "circle" : e.target.value === "block" ? "block" : "line" })}
+            >
+              <option value="line">Garis (titik awal → akhir)</option>
+              <option value="circle">Lingkaran (pusat → radius)</option>
+              <option value="block">Blok (dua sudut)</option>
+            </select>
+          </Row>
+          {t.bulk.kind === "block" ? (
+            <>
+              <Row label="Baris">
+                <Num value={t.bulk.rows} min={1} max={25} onChange={(v) => t.patchBulk({ rows: v })} />
+              </Row>
+              <Row label="Kolom">
+                <Num value={t.bulk.cols} min={1} max={25} onChange={(v) => t.patchBulk({ cols: v })} />
+              </Row>
+              <p className="text-xs text-gray-400">{t.bulk.rows * t.bulk.cols} performer (baris x kolom, maks. 25)</p>
+            </>
+          ) : (
+            <Row label="Jumlah (1-25)">
+              <Num value={t.bulk.count} min={1} max={25} onChange={(v) => t.patchBulk({ count: v })} />
+            </Row>
+          )}
+          <Row label="Masuk grup">
+            <select className="rounded bg-gray-800 px-1 py-0.5 text-gray-100" value={t.bulkGroupId ?? ""} onChange={(e) => t.setBulkGroup(e.target.value || null)}>
+              <option value="">Tanpa grup</option>
+              {groups.map((g) => (
+                <option key={g.id} value={g.id}>{g.name}</option>
+              ))}
+            </select>
+          </Row>
+        </div>
+      )}
 
       {showShapeSettings && (
         <div className="space-y-1">

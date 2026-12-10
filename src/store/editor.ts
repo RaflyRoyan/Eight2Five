@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import {
   addPerformer as opAddPerformer,
+  addPerformersAt as opAddPerformersAt,
   addSet as opAddSet,
   createEmptyShow,
   deletePerformers as opDeletePerformers,
@@ -43,7 +44,7 @@ const HISTORY_LIMIT = 200;
 
 /** Aksi yang mengubah dokumen: diabaikan saat playback berjalan/dijeda (editor read-only). */
 const MUTATING = [
-  "undo", "redo", "beginGesture", "addPerformerAt", "moveSelected", "deleteSelected",
+  "undo", "redo", "beginGesture", "addPerformerAt", "addPerformersAt", "moveSelected", "deleteSelected",
   "addSet", "duplicateSet", "deleteSet", "renameSet", "setDuration", "renameShow", "patchShow",
   "addProp", "updateProp", "moveProp", "deleteProp",
   "updatePerformer", "addGroup", "updateGroup", "deleteGroup", "assignGroup", "importRoster", "setSetNotes", "addSketch", "deleteSketch", "pasteSets",
@@ -84,6 +85,8 @@ interface EditorState {
   endGesture(): void;
   // edit
   addPerformerAt(at: Point): void;
+  /** Tambah banyak performer sekaligus (satu undo); opsional langsung ke grup. Maksimal 25. */
+  addPerformersAt(points: Point[], groupId?: string | null): void;
   moveSelected(deltas: Record<string, Point>): void;
   deleteSelected(): void;
   addSet(): void;
@@ -181,6 +184,13 @@ export const useEditor = create<EditorState>((set) => lockMutations({
       const next = opAddPerformer(s.show, s.currentSetId, at);
       const added = next.performers[next.performers.length - 1];
       return { ...pushHistory(s, next), selection: [added.id] };
+    }),
+
+  addPerformersAt: (points, groupId = null) =>
+    set((s) => {
+      if (points.length === 0) return {};
+      const r = opAddPerformersAt(s.show, s.currentSetId, points, groupId);
+      return { ...pushHistory(s, r.show), selection: r.ids };
     }),
 
   // Dipakai saat drag: update transient (tanpa history); history dicatat endGesture().

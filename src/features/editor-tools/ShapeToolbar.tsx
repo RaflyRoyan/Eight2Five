@@ -31,6 +31,15 @@ export function ShapeToolbar() {
         }}
       />
       <IconButton
+        icon="addMany"
+        label="+ Banyak: drag garis, lingkaran, atau blok untuk membuat banyak performer sekaligus (maks. 25)"
+        active={active === "bulk"}
+        onClick={() => {
+          if (active !== "bulk") useUi.getState().setTool("select");
+          useToolStore.getState().setActive(active === "bulk" ? null : "bulk");
+        }}
+      />
+      <IconButton
         icon="ruler"
         label="Ukur: drag dua titik untuk melihat jarak (yard dan step) dan sudut; berguna memeriksa kelurusan"
         active={active === "measure"}

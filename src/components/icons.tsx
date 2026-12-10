@@ -28,6 +28,14 @@ const PATHS = {
   freehand: <path d="M4 15c2.5-6 4.5 2 7.5-2.5S16 7 20 9" />,
   spiral: <path d="M12 12m0 0a1.5 1.5 0 0 1 3 0a3.5 3.5 0 0 1-7 0a5.5 5.5 0 0 1 11 0a7.5 7.5 0 0 1-15 0" />,
   polygon: <path d="M12 3.5l8 5.8-3 9.4H7l-3-9.4z" />,
+  addMany: (
+    <>
+      <circle cx="7" cy="8" r="2.4" />
+      <circle cx="15" cy="8" r="2.4" />
+      <circle cx="7" cy="16" r="2.4" />
+      <path d="M17.5 14v6M14.5 17h6" />
+    </>
+  ),
   ruler: <path d="M3.5 16.5l13-13 4 4-13 13zM7 13l2 2M10 10l2 2M13 7l2 2" />,
   sketch: <path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19zM14 7l3 3" />,
   grid: (
