@@ -1,4 +1,4 @@
-import { cleanCheckpoints, insertCheckpoint } from "./checkpoints";
+import { cleanCheckpoints, insertCheckpoint, withWindow } from "./checkpoints";
 import type { Checkpoint, Point, Show } from "./model";
 import { setCheckpoints } from "./ops";
 
@@ -22,13 +22,13 @@ export interface AddCheckpointResult {
  * Tambah checkpoint di titik `at` untuk performer terpilih. Performer pertama persis di `at`; yang lain digeser
  * sebesar selisih posisi tujuannya (barisan berbelok bersama). Count dibagi sebanding jarak.
  */
-export function addCheckpointAt(show: Show, setId: string, performerIds: string[], at: Point, makeId: () => string): AddCheckpointResult {
+export function addCheckpointAt(show: Show, setId: string, performerIds: string[], at: Point, makeId: () => string, refId?: string): AddCheckpointResult {
   const t = transitionOf(show, setId);
   if (!t) return { show, added: 0, skipped: performerIds.length };
   let next = show;
   let added = 0;
   let skipped = 0;
-  let ref: Point | null = null;
+  let ref: Point | null = refId ? (t.to.positions[refId] ?? null) : null;
   for (const pid of performerIds) {
     const a = t.from.positions[pid];
     const b = t.to.positions[pid];
@@ -59,6 +59,10 @@ export function updateCheckpointOf(show: Show, setId: string, performerId: strin
   const next = list.map((c) => (c.id === checkpointId ? { ...c, ...patch } : c));
   const cleaned = cleanCheckpoints(next, set.durationCounts);
   if (cleaned.length !== next.length) return show;
+  // Titik tahan tetap paling awal/paling akhir.
+  const hf = cleaned.findIndex((c) => c.hold === "from");
+  const ht = cleaned.findIndex((c) => c.hold === "to");
+  if ((hf >= 0 && hf !== 0) || (ht >= 0 && ht !== cleaned.length - 1)) return show;
   return setCheckpoints(show, setId, performerId, cleaned);
 }
 
@@ -72,4 +76,45 @@ export function clearCheckpointsOf(show: Show, setId: string, performerIds: stri
   let next = show;
   for (const pid of performerIds) next = setCheckpoints(next, setId, pid, []);
   return next;
+}
+
+/** Atur jendela gerak (mulai/tiba, offset dari awal set) untuk beberapa performer sekaligus. Sukses = semua yang punya jalur diubah. */
+export function setMoveWindow(show: Show, setId: string, performerIds: string[], start: number, end: number, makeId: () => string): { show: Show; changed: number; failed: number } {
+  const t = transitionOf(show, setId);
+  if (!t) return { show, changed: 0, failed: performerIds.length };
+  let next = show;
+  let changed = 0;
+  let failed = 0;
+  for (const pid of performerIds) {
+    if (!t.from.positions[pid] || !t.to.positions[pid]) continue;
+    const list = withWindow(t.from.checkpoints?.[pid], t.from.durationCounts, start, end, makeId);
+    if (!list) {
+      failed++;
+      continue;
+    }
+    next = setCheckpoints(next, setId, pid, list);
+    changed++;
+  }
+  return { show: next, changed, failed };
+}
+
+/**
+ * Jalan berurutan: performer (urut roster) berangkat berselang `gap` count; semua bergerak selama
+ * durasi - (n-1)*gap count. Null bila tidak muat.
+ */
+export function staggerMoves(show: Show, setId: string, performerIds: string[], gap: number, makeId: () => string): { show: Show; changed: number } | null {
+  const t = transitionOf(show, setId);
+  if (!t || !Number.isInteger(gap) || gap < 1) return null;
+  const order = new Map(show.performers.map((p, i) => [p.id, i]));
+  const ids = performerIds.filter((id) => t.from.positions[id] && t.to.positions[id]).sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0));
+  if (ids.length === 0) return null;
+  const len = t.from.durationCounts - (ids.length - 1) * gap;
+  if (len < 1) return null;
+  let next = show;
+  for (let i = 0; i < ids.length; i++) {
+    const list = withWindow(t.from.checkpoints?.[ids[i]], t.from.durationCounts, i * gap, i * gap + len, makeId);
+    if (!list) return null;
+    next = setCheckpoints(next, setId, ids[i], list);
+  }
+  return { show: next, changed: ids.length };
 }

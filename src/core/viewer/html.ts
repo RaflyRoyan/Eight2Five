@@ -1,7 +1,7 @@
 import { buildFieldBackground } from "../export-data/chart";
 import type { Show } from "../model";
 import { shapeOfPerformer } from "../performerShape";
-import { cleanCheckpoints } from "../checkpoints";
+import { cleanCheckpoints, resolveCheckpoints } from "../checkpoints";
 import { sortedSets } from "../playback/positionAt";
 import { VIEWER_PURE_JS } from "./runtimePure";
 import { VIEWER_CSS, VIEWER_UI_JS } from "./runtimeUi";
@@ -16,10 +16,10 @@ export interface ViewerOptions {
 const FIELD_SCALE = 10;
 
 /** Checkpoint per performer sebagai [x, y, count]; hanya yang sah. */
-function viewerCheckpoints(cps: Show["sets"][number]["checkpoints"], dur: number): { cp?: Record<string, number[][]> } {
-  if (!cps) return {};
+function viewerCheckpoints(cps: Show["sets"][number]["checkpoints"], dur: number, from: Show["sets"][number], to: Show["sets"][number] | undefined): { cp?: Record<string, number[][]> } {
+  if (!cps || !to) return {};
   const entries = Object.entries(cps)
-    .map(([id, list]) => [id, cleanCheckpoints(list, dur).map((c) => [Math.round(c.x * 1000) / 1000, Math.round(c.y * 1000) / 1000, c.count])] as const)
+    .map(([id, list]) => [id, (from.positions[id] && to.positions[id] ? resolveCheckpoints(from.positions[id], to.positions[id], cleanCheckpoints(list, dur)) : []).map((c) => [Math.round(c.x * 1000) / 1000, Math.round(c.y * 1000) / 1000, c.count])] as const)
     .filter(([, list]) => list.length > 0);
   return entries.length ? { cp: Object.fromEntries(entries) } : {};
 }
@@ -28,14 +28,15 @@ function viewerCheckpoints(cps: Show["sets"][number]["checkpoints"], dur: number
 export function buildViewerData(show: Show, opts: ViewerOptions = {}): Record<string, unknown> {
   const bg = buildFieldBackground(show, FIELD_SCALE, opts.showGrid ?? true);
   const round = (n: number) => Math.round(n * 1000) / 1000;
-  const sets = sortedSets(show).map((s) => ({
+  const sorted = sortedSets(show);
+  const sets = sorted.map((s, si) => ({
     name: s.name,
     start: s.startCount,
     dur: s.durationCounts,
     pos: Object.fromEntries(Object.entries(s.positions).map(([id, p]) => [id, [round(p.x), round(p.y)]])),
     pl: Object.fromEntries(Object.entries(s.propPlacements ?? {}).map(([id, p]) => [id, [round(p.x), round(p.y), round(p.rotation)]])),
     ...(s.notes?.trim() ? { notes: s.notes.trim() } : {}),
-    ...viewerCheckpoints(s.checkpoints, s.durationCounts),
+    ...viewerCheckpoints(s.checkpoints, s.durationCounts, s, sorted[si + 1]),
   }));
   return {
     name: show.name,

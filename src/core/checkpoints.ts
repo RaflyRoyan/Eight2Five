@@ -35,8 +35,13 @@ export function cleanCheckpoints(cps: readonly Checkpoint[] | undefined, duratio
     .filter((c) => (seen.has(c.count) ? false : (seen.add(c.count), true)));
 }
 
+/** Titik tahan memakai posisi awal/tujuan terkini (ikut bergeser bila posisi set diedit). */
+export function resolveCheckpoints(from: Point, to: Point, cps: readonly Checkpoint[]): Checkpoint[] {
+  return cps.map((c) => (c.hold === "from" ? { ...c, x: from.x, y: from.y } : c.hold === "to" ? { ...c, x: to.x, y: to.y } : c));
+}
+
 export function waypointsOf(from: Point, to: Point, duration: number, cps?: readonly Checkpoint[]): Waypoint[] {
-  const mid = cleanCheckpoints(cps, duration).map((c) => ({ t: c.count, x: c.x, y: c.y }));
+  const mid = resolveCheckpoints(from, to, cleanCheckpoints(cps, duration)).map((c) => ({ t: c.count, x: c.x, y: c.y }));
   return [{ t: 0, x: from.x, y: from.y }, ...mid, { t: duration, x: to.x, y: to.y }];
 }
 
@@ -115,3 +120,32 @@ export function fitCheckpoints(cps: readonly Checkpoint[] | undefined, oldDurati
   );
 }
 
+
+/** Jendela gerak performer: mulai bergerak di count `start`, tiba di count `end` (dari awal set; 0..durasi). */
+export function windowOf(cps: readonly Checkpoint[] | undefined, duration: number): { start: number; end: number } {
+  const l = cleanCheckpoints(cps, duration);
+  return { start: l.find((c) => c.hold === "from")?.count ?? 0, end: l.find((c) => c.hold === "to")?.count ?? duration };
+}
+
+/**
+ * Atur jendela gerak. Checkpoint biasa dipetakan ulang ke dalam jendela baru. Null bila tidak sah
+ * (bukan bilangan bulat, di luar 0..durasi, kurang dari 1 count, atau tidak muat untuk checkpoint biasa).
+ */
+export function withWindow(cps: readonly Checkpoint[] | undefined, duration: number, start: number, end: number, makeId: () => string): Checkpoint[] | null {
+  if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end > duration || end - start < 1) return null;
+  const list = cleanCheckpoints(cps, duration);
+  const old = windowOf(list, duration);
+  const mids = list.filter((c) => !c.hold);
+  if (mids.length > end - start - 1) return null;
+  const span = Math.max(1, old.end - old.start);
+  let counts = mids.map((c) => Math.round(start + ((c.count - old.start) / span) * (end - start)));
+  for (let i = 0; i < counts.length; i++) counts[i] = Math.min(end - 1, Math.max(start + 1, i > 0 ? Math.max(counts[i], counts[i - 1] + 1) : counts[i]));
+  for (let i = counts.length - 2; i >= 0; i--) counts[i] = Math.min(counts[i], counts[i + 1] - 1);
+  const out: Checkpoint[] = [];
+  const hf = list.find((c) => c.hold === "from");
+  const ht = list.find((c) => c.hold === "to");
+  if (start > 0) out.push({ id: hf?.id ?? makeId(), x: 0, y: 0, count: start, hold: "from" });
+  mids.forEach((c, i) => out.push({ ...c, count: counts[i] }));
+  if (end < duration) out.push({ id: ht?.id ?? makeId(), x: 0, y: 0, count: end, hold: "to" });
+  return cleanCheckpoints(out, duration).length === out.length ? out : null;
+}

@@ -3,6 +3,8 @@ import {
   addPerformer as opAddPerformer,
   addPerformersAt as opAddPerformersAt,
   addCheckpointAt as opAddCheckpointAt,
+  setMoveWindow as opSetMoveWindow,
+  staggerMoves as opStaggerMoves,
   updateCheckpointOf,
   removeCheckpointOf,
   clearCheckpointsOf,
@@ -50,7 +52,7 @@ const HISTORY_LIMIT = 200;
 
 /** Aksi yang mengubah dokumen: diabaikan saat playback berjalan/dijeda (editor read-only). */
 const MUTATING = [
-  "undo", "redo", "beginGesture", "addPerformerAt", "addPerformersAt", "addCheckpoint", "updateCheckpoint", "removeCheckpoint", "clearCheckpoints", "moveSelected", "deleteSelected",
+  "undo", "redo", "beginGesture", "addPerformerAt", "addPerformersAt", "addCheckpoint", "setMoveWindow", "staggerMoves", "updateCheckpoint", "removeCheckpoint", "clearCheckpoints", "moveSelected", "deleteSelected",
   "addSet", "duplicateSet", "deleteSet", "renameSet", "setDuration", "renameShow", "patchShow",
   "addProp", "updateProp", "moveProp", "deleteProp",
   "updatePerformer", "addGroup", "updateGroup", "deleteGroup", "assignGroup", "importRoster", "setSetNotes", "addSketch", "deleteSketch", "pasteSets",
@@ -95,6 +97,10 @@ interface EditorState {
   addPerformersAt(points: Point[], groupId?: string | null): void;
   /** Tambah checkpoint di titik `at` untuk performer terpilih pada transisi set aktif → set berikutnya. */
   addCheckpoint(at: Point): void;
+  /** Mulai gerak / tiba (offset count dari awal set aktif) untuk performer terpilih. */
+  setMoveWindow(start: number, end: number): void;
+  /** Performer terpilih berangkat berselang `gap` count (urut roster). */
+  staggerMoves(gap: number): void;
   updateCheckpoint(performerId: string, checkpointId: string, patch: { x?: number; y?: number; count?: number }): void;
   removeCheckpoint(performerId: string, checkpointId: string): void;
   /** Hapus semua checkpoint performer terpilih pada transisi set aktif. */
@@ -217,6 +223,25 @@ export const useEditor = create<EditorState>((set) => lockMutations({
         return {};
       }
       if (r.skipped > 0) notify(`${r.added} performer diberi checkpoint, ${r.skipped} dilewati.`);
+      return pushHistory(s, r.show);
+    }),
+  setMoveWindow: (start, end) =>
+    set((s) => {
+      const r = opSetMoveWindow(s.show, s.currentSetId, s.selection, start, end, () => newId("cp"));
+      if (r.changed === 0) {
+        notify("Waktu gerak tidak sah: harus bilangan bulat di dalam set, mulai sebelum tiba, dan muat untuk checkpoint yang ada.");
+        return {};
+      }
+      if (r.failed > 0) notify(`${r.changed} performer diubah, ${r.failed} gagal (checkpoint tidak muat).`);
+      return pushHistory(s, r.show);
+    }),
+  staggerMoves: (gap) =>
+    set((s) => {
+      const r = opStaggerMoves(s.show, s.currentSetId, s.selection, gap, () => newId("cp"));
+      if (!r) {
+        notify("Jalan berurutan tidak muat: selisih count dikali jumlah performer melebihi durasi set.");
+        return {};
+      }
       return pushHistory(s, r.show);
     }),
   updateCheckpoint: (pid, cid, patch) =>

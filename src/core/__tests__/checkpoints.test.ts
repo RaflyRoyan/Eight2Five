@@ -261,3 +261,73 @@ describe("operasi checkpoint atas show", () => {
     expect(s.sets[0].checkpoints).toBeUndefined();
   });
 });
+
+import { setMoveWindow, staggerMoves } from "../checkpointOps";
+import { windowOf, withWindow } from "../checkpoints";
+
+describe("waktu gerak (tahan)", () => {
+  let n = 0;
+  const mk = () => `w${++n}`;
+  function three(): Show {
+    let s = createEmptyShow("t");
+    for (const id of ["a", "b", "c"]) s = addPerformer(s, "set-1", { x: 0, y: 10 + (id.charCodeAt(0) - 97) }, id);
+    s = addSet(s, "set-1", "set-2");
+    return {
+      ...s,
+      sets: s.sets.map((x, i) =>
+        i === 1 ? { ...x, positions: { a: { x: 20, y: 10 }, b: { x: 20, y: 11 }, c: { x: 20, y: 12 } } } : { ...x, durationCounts: 8 },
+      ),
+    };
+  }
+  it("diam sampai count 4, lalu jalan sampai tiba di 8", () => {
+    const s = setMoveWindow(three(), "set-1", ["a"], 4, 8, mk).show;
+    expect(positionAt(s, 2).a).toEqual({ x: 0, y: 10 });
+    expect(positionAt(s, 4).a).toEqual({ x: 0, y: 10 });
+    expect(positionAt(s, 6).a).toEqual({ x: 10, y: 10 });
+    expect(positionAt(s, 8).a).toEqual({ x: 20, y: 10 });
+  });
+  it("tiba lebih awal lalu diam", () => {
+    const s = setMoveWindow(three(), "set-1", ["a"], 0, 4, mk).show;
+    expect(positionAt(s, 2).a).toEqual({ x: 10, y: 10 });
+    expect(positionAt(s, 6).a).toEqual({ x: 20, y: 10 });
+  });
+  it("titik tahan ikut posisi set bila posisi diedit", () => {
+    let s = setMoveWindow(three(), "set-1", ["a"], 4, 8, mk).show;
+    s = { ...s, sets: s.sets.map((x, i) => (i === 0 ? { ...x, positions: { ...x.positions, a: { x: 2, y: 10 } } } : x)) };
+    expect(positionAt(s, 1).a).toEqual({ x: 2, y: 10 });
+  });
+  it("checkpoint biasa dipetakan ke jendela baru; tidak muat = null", () => {
+    const base = [cp("m", 5, 5, 4)];
+    const out = withWindow(base, 8, 2, 8, mk)!;
+    const mid = out.find((c) => !c.hold)!;
+    expect(mid.count).toBeGreaterThan(2);
+    expect(mid.count).toBeLessThan(8);
+    expect(windowOf(out, 8)).toEqual({ start: 2, end: 8 });
+    expect(withWindow(base, 8, 3, 4, mk)).toBeNull();
+    expect(withWindow(undefined, 8, 4, 4, mk)).toBeNull();
+    expect(withWindow(undefined, 8, 0, 9, mk)).toBeNull();
+  });
+  it("kembali ke jendela penuh menghapus titik tahan", () => {
+    const a = withWindow(undefined, 8, 3, 6, mk)!;
+    expect(withWindow(a, 8, 0, 8, mk)).toEqual([]);
+  });
+  it("berangkat berurutan: selang 2, durasi gerak sama", () => {
+    const r = staggerMoves(three(), "set-1", ["c", "a", "b"], 2, mk)!;
+    expect(windowOf(r.show.sets[0].checkpoints!.b, 8)).toEqual({ start: 2, end: 6 });
+    expect(windowOf(r.show.sets[0].checkpoints!.c, 8)).toEqual({ start: 4, end: 8 });
+    expect(r.show.sets[0].checkpoints!.a.find((c) => c.hold === "to")?.count).toBe(4);
+    expect(staggerMoves(three(), "set-1", ["a", "b", "c"], 4, mk)).toBeNull();
+  });
+  it("viewer cocok dengan inti untuk titik tahan", () => {
+    const s = setMoveWindow(three(), "set-1", ["a"], 4, 8, mk).show;
+    const D = buildViewerData(s);
+    const pure = new Function(VIEWER_PURE_JS + "; return { ddSorted: ddSorted, ddPositionsAt: ddPositionsAt };")() as {
+      ddSorted: (d: unknown) => unknown[];
+      ddPositionsAt: (s: unknown[], c: number) => Record<string, number[]>;
+    };
+    const S = pure.ddSorted(D);
+    for (const c of [0, 2, 4, 6, 8]) {
+      expect(pure.ddPositionsAt(S, c).a[0]).toBeCloseTo(positionAt(s, c).a.x, 3);
+    }
+  });
+});

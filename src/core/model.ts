@@ -118,6 +118,8 @@ export interface Checkpoint {
   x: number;
   y: number;
   count: number;
+  /** "from"/"to": titik tahan di posisi awal/tujuan (performer diam). Koordinat x,y diabaikan, mengikuti posisi set. */
+  hold?: "from" | "to";
 }
 
 export interface TimeSignature {
