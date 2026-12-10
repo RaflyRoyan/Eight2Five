@@ -18,3 +18,4 @@ import "./stride-zones";
 import "./notices";
 import "./export-viewer";
 import "./score-import";
+import "./view-aids";

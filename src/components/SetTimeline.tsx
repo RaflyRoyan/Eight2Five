@@ -1,9 +1,15 @@
+import { useMemo } from "react";
+import { createTempoMap, makeBarLabeler } from "../core/tempo";
 import { useEditor } from "../store/editor";
 
 export function SetTimeline() {
   const sets = useEditor((s) => s.show.sets);
   const currentId = useEditor((s) => s.currentSetId);
   const { selectSet, addSet, duplicateSet, deleteSet } = useEditor.getState();
+  const tempo = useEditor((s) => s.show.tempo);
+  const timeSignature = useEditor((s) => s.show.timeSignature);
+  const tempoMap = useEditor((s) => s.show.tempoMap);
+  const barLabel = useMemo(() => makeBarLabeler(createTempoMap({ tempo, timeSignature, tempoMap })), [tempo, timeSignature, tempoMap]);
   const total = sets.reduce((n, s) => n + s.durationCounts, 0);
 
   return (
@@ -24,7 +30,7 @@ export function SetTimeline() {
           <button
             key={s.id}
             onClick={() => selectSet(s.id)}
-            className={`flex min-w-24 flex-col justify-between rounded border px-2 py-1 text-left text-xs ${
+            className={`flex min-w-40 flex-col justify-between rounded border px-2 py-1 text-left text-xs ${
               s.id === currentId ? "border-blue-500 bg-blue-600/30" : "border-gray-600 bg-gray-700 hover:bg-gray-600"
             }`}
             style={{ flexBasis: `${Math.max(6, (s.durationCounts / Math.max(total, 1)) * 100)}%` }}
@@ -33,6 +39,7 @@ export function SetTimeline() {
             <span className="text-gray-400">
               count {s.startCount + 1}–{s.startCount + s.durationCounts}
             </span>
+            <span className="text-sky-300">{barLabel(s.startCount, s.durationCounts)}</span>
             <span className="text-gray-400">{Object.keys(s.positions).length} performer</span>
           </button>
         ))}

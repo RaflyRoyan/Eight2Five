@@ -22,11 +22,12 @@ const levelOf = (i: number): GridLevel =>
  * Goal line kiri football (x=10) = 16 step, jadi garis major pada x selalu jatuh di garis yard.
  * Tepi lapangan (i=0 dan sisi jauh) tidak disertakan: sudah digambar sebagai batas.
  */
-export function gridLines(fieldType: FieldRef): GridLine[] {
+export function gridLines(fieldType: FieldRef, everySteps = 1): GridLine[] {
+  const n = Math.max(1, Math.round(everySteps));
   const { width, height } = getFieldSpec(fieldType);
   const lines: GridLine[] = [];
-  for (let i = 1; i * YARDS_PER_STEP < width - 1e-9; i++) lines.push({ axis: "x", at: i * YARDS_PER_STEP, level: levelOf(i) });
-  for (let i = 1; i * YARDS_PER_STEP < height - 1e-9; i++) lines.push({ axis: "y", at: i * YARDS_PER_STEP, level: levelOf(i) });
+  for (let i = n; i * YARDS_PER_STEP < width - 1e-9; i += n) lines.push({ axis: "x", at: i * YARDS_PER_STEP, level: levelOf(i) });
+  for (let i = n; i * YARDS_PER_STEP < height - 1e-9; i += n) lines.push({ axis: "y", at: i * YARDS_PER_STEP, level: levelOf(i) });
   return lines;
 }
 
@@ -39,4 +40,11 @@ export function visibleGridLevels(pxPerStep: number): Record<GridLevel, boolean>
     medium: pxPerStep >= GRID_MIN_PX_PER_STEP.medium,
     major: true,
   };
+}
+
+/** Tempel titik (yard) ke kelipatan `steps` step terdekat dari tepi kiri/depan lapangan. steps <= 0 = tanpa snap. */
+export function snapToStep(p: { x: number; y: number }, steps: number): { x: number; y: number } {
+  if (!(steps > 0)) return { x: p.x, y: p.y };
+  const q = steps * YARDS_PER_STEP;
+  return { x: Math.round(p.x / q) * q, y: Math.round(p.y / q) * q };
 }

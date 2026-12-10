@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GOAL_LINE_LEFT, YARDS_PER_STEP } from "../field";
-import { gridLines, visibleGridLevels } from "../grid";
+import { gridLines, snapToStep, visibleGridLevels } from "../grid";
 
 describe("gridLines", () => {
   it("football: jarak 1 step, tingkat 1/4/8, tanpa garis di tepi", () => {
@@ -31,5 +31,18 @@ describe("gridLines", () => {
     expect(visibleGridLevels(8)).toEqual({ minor: true, medium: true, major: true });
     expect(visibleGridLevels(3)).toEqual({ minor: false, medium: true, major: true });
     expect(visibleGridLevels(1)).toEqual({ minor: false, medium: false, major: true });
+  });
+});
+
+describe("jarak grid dan snap", () => {
+  it("gridLines everySteps=2 hanya tiap 2 step", () => {
+    const lines = gridLines("football", 2).filter((l) => l.axis === "x");
+    expect(lines[0].at).toBeCloseTo(1.25);
+    expect(lines.every((l) => Math.round(l.at / 0.625) % 2 === 0)).toBe(true);
+  });
+  it("snapToStep", () => {
+    expect(snapToStep({ x: 1.0, y: 0.4 }, 1)).toEqual({ x: 1.25, y: 0.625 });
+    expect(snapToStep({ x: 1.0, y: 0.4 }, 0.5)).toEqual({ x: 0.9375, y: 0.3125 });
+    expect(snapToStep({ x: 1.01, y: 2.02 }, 0)).toEqual({ x: 1.01, y: 2.02 });
   });
 });

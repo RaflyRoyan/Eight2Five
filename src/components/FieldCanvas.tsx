@@ -1,7 +1,7 @@
 import Konva from "konva";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Circle, Layer, Rect, Stage } from "react-konva";
-import { groupKey, type Point } from "../core";
+import { groupKey, snapToStep, type Point } from "../core";
 import { PX_PER_YARD, fieldPixelSize, pxToYard, yardToPx } from "../render/coords";
 import { selectCurrentSet, useEditor } from "../store/editor";
 import { usePlayback } from "../store/slots/playback";
@@ -121,7 +121,7 @@ export function FieldCanvas() {
     if (e.evt.button !== 0 || e.target !== stage) return;
     const w = worldPointer();
     if (tool === "add") {
-      useEditor.getState().addPerformerAt(pxToYard(w, ft));
+      useEditor.getState().addPerformerAt(snapToStep(pxToYard(w, ft), useUi.getState().prefs.snapStep));
       return;
     }
     useEditor.getState().setSelection([]);
@@ -182,6 +182,12 @@ export function FieldCanvas() {
   const onPerfDragMove = useCallback((id: string, node: Konva.Node) => {
     const d = dragRef.current;
     if (!d) return;
+    const snapStep = useUi.getState().prefs.snapStep;
+    if (snapStep > 0) {
+      // Performer yang ditarik menempel ke grid; yang lain mengikuti selisihnya, jadi jarak antar performer tetap.
+      const q = yardToPx(snapToStep(pxToYard({ x: node.x(), y: node.y() }, ftRef.current), snapStep), ftRef.current);
+      node.position(q);
+    }
     const dx = node.x() - d.origin.x;
     const dy = node.y() - d.origin.y;
     const layer = node.getLayer()!;
