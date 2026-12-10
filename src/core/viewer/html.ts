@@ -1,5 +1,6 @@
 import { buildFieldBackground } from "../export-data/chart";
 import type { Show } from "../model";
+import { shapeOfPerformer } from "../performerShape";
 import { sortedSets } from "../playback/positionAt";
 import { VIEWER_PURE_JS } from "./runtimePure";
 import { VIEWER_CSS, VIEWER_UI_JS } from "./runtimeUi";
@@ -32,7 +33,7 @@ export function buildViewerData(show: Show, opts: ViewerOptions = {}): Record<st
     tempoMap: show.tempoMap.map((c) => ({ count: c.count, bpm: c.bpm, ts: c.timeSignature })),
     field: { w: bg.width / FIELD_SCALE, h: bg.height / FIELD_SCALE },
     bg: { w: bg.width, h: bg.height, scale: FIELD_SCALE, items: bg.items },
-    performers: show.performers.map((p) => ({ id: p.id, label: p.label, name: p.name, instrument: p.instrument, color: p.color, group: p.groupId })),
+    performers: show.performers.map((p) => ({ id: p.id, label: p.label, name: p.name, instrument: p.instrument, color: p.color, group: p.groupId, shape: shapeOfPerformer(p, show.groups) })),
     groups: show.groups.map((g) => ({ id: g.id, name: g.name })),
     props: show.props.map((p) => ({ id: p.id, label: p.label, shape: p.shape, width: p.width, height: p.height, color: p.color })),
     sets,

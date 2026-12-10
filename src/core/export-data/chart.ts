@@ -2,7 +2,8 @@ import type { PaperSize } from "../contracts";
 import { FOOTBALL, GOAL_LINE_LEFT, fieldBounds, fieldKind, getFieldSpec, hashYards, type FieldRef } from "../field";
 import { guideLines } from "../guides";
 import { propCorners, propSize } from "../props";
-import type { DrillSet, HashStandard, Performer, Point, Show } from "../model";
+import type { DrillSet, HashStandard, Performer, PerformerShape, Point, Show } from "../model";
+import { performerOutline, shapeOfPerformer } from "../performerShape";
 import { gridLines, type GridLevel } from "../grid";
 import { PAGE_MARGIN, PAPER_POINTS, fitText, type PageModel, type Primitive } from "./pageModel";
 
@@ -159,6 +160,13 @@ export interface DrillChartContext {
   performers: Performer[];
 }
 
+/** Titik performer: lingkaran atau poligon sesuai bentuk grup. */
+function markPrimitive(shape: PerformerShape, at: { x: number; y: number }, r: number, style: { fill?: string; stroke?: string; strokeWidth?: number; opacity?: number; tag?: string }): Primitive {
+  const outline = performerOutline(shape, r);
+  if (outline.length === 0) return { kind: "circle", cx: at.x, cy: at.y, r, ...style };
+  return { kind: "polygon", points: outline.map((q) => ({ x: at.x + q.x, y: at.y + q.y })), ...style };
+}
+
 /** Properti pada set ini: poligon (persegi panjang/persegi, berotasi) atau lingkaran, dengan label. Tag "prop" / "prop-label". */
 function drawProps(items: Primitive[], l: FieldLayout, show: Show, set: DrillSet): void {
   for (const prop of show.props) {
@@ -215,14 +223,14 @@ export function buildDrillChartPage(ctx: DrillChartContext, setIndex: number): P
         const cp = yardToPage(l, cur);
         items.push({ kind: "line", x1: gp.x, y1: gp.y, x2: cp.x, y2: cp.y, width: 0.4, color: col, dash: [2, 2], opacity: 0.5, tag: "ghost-path" });
       }
-      items.push({ kind: "circle", cx: gp.x, cy: gp.y, r, stroke: col, strokeWidth: 0.6, opacity: 0.35, tag: "ghost" });
+      items.push(markPrimitive(shapeOfPerformer(p, show.groups), gp, r, { stroke: col, strokeWidth: 0.6, opacity: 0.35, tag: "ghost" }));
     }
   }
   for (const p of ctx.performers) {
     const pos = set.positions[p.id];
     if (!pos) continue;
     const pp = yardToPage(l, pos);
-    items.push({ kind: "circle", cx: pp.x, cy: pp.y, r, fill: safeColor(p.color), stroke: "#000000", strokeWidth: 0.4, tag: "performer" });
+    items.push(markPrimitive(shapeOfPerformer(p, show.groups), pp, r, { fill: safeColor(p.color), stroke: "#000000", strokeWidth: 0.4, tag: "performer" }));
     items.push({ kind: "text", x: pp.x + r + 0.8, y: pp.y - r + 0.5, text: p.label, size: 5, color: C.text, tag: "performer-label" });
   }
   const legend = ctx.showGhost && prev ? "Titik berwarna = posisi set ini; lingkaran transparan + garis putus = posisi set sebelumnya" : "Y=0 (sideline depan) di bawah";

@@ -61,4 +61,15 @@ function ddTempo(D) {
     }
   };
 }
+function ddOutline(shape, r) {
+  var a, w, l;
+  if (shape === 'square') { a = 0.88 * r; return [[-a, -a], [a, -a], [a, a], [-a, a]]; }
+  if (shape === 'diamond') { a = 1.25 * r; return [[0, -a], [a, 0], [0, a], [-a, 0]]; }
+  if (shape === 'triangle') return [[0, -1.2 * r], [1.1 * r, 0.8 * r], [-1.1 * r, 0.8 * r]];
+  if (shape === 'cross') {
+    w = 0.4 * r; l = 1.15 * r;
+    return [[-w, -l], [w, -l], [w, -w], [l, -w], [l, w], [w, w], [w, l], [-w, l], [-w, w], [-l, w], [-l, -w], [-w, -w]];
+  }
+  return [];
+}
 `;

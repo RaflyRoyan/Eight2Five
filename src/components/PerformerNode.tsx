@@ -1,6 +1,8 @@
 import type Konva from "konva";
 import { memo } from "react";
-import { Circle, Group, Text } from "react-konva";
+import { Group, Text } from "react-konva";
+import type { PerformerShape } from "../core/model";
+import { ShapeMark } from "./ShapeMark";
 import { useEditor } from "../store/editor";
 
 export const PERFORMER_RADIUS = 7;
@@ -10,6 +12,7 @@ export interface PerformerNodeProps {
   id: string;
   label: string;
   color: string;
+  shape: PerformerShape;
   x: number;
   y: number;
   selected: boolean;
@@ -42,7 +45,7 @@ export const PerformerNode = memo(function PerformerNode(p: PerformerNodeProps) 
       onDragMove={(e) => p.onDragMove(p.id, e.target)}
       onDragEnd={(e) => p.onDragEnd(p.id, e.target)}
     >
-      <Circle radius={PERFORMER_RADIUS} fill={p.color} stroke={p.selected ? "#ffffff" : "#111827"} strokeWidth={p.selected ? 2.5 : 1} />
+      <ShapeMark shape={p.shape} radius={PERFORMER_RADIUS} fill={p.color} stroke={p.selected ? "#ffffff" : "#111827"} strokeWidth={p.selected ? 2.5 : 1} />
       <Text
         text={p.label}
         x={-PERFORMER_RADIUS}

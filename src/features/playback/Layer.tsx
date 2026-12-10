@@ -1,6 +1,8 @@
 import type Konva from "konva";
 import { useEffect, useRef } from "react";
-import { Circle, Group, Layer, Text } from "react-konva";
+import { Group, Layer, Text } from "react-konva";
+import { shapeOfPerformer } from "../../core/performerShape";
+import { ShapeMark } from "../../components/ShapeMark";
 import type { Positions } from "../../core/model";
 import { propsAt } from "../../core/props";
 import { PropShapeNode } from "../../components/PropShapeNode";
@@ -19,6 +21,7 @@ export function PlaybackLayer() {
   const active = usePlayback((s) => s.status !== "stopped");
   const performers = useEditor((s) => s.show.performers);
   const props = useEditor((s) => s.show.props);
+  const groups = useEditor((s) => s.show.groups);
   const fieldType = useEditor((s) => s.show.field);
   const layerRef = useRef<Konva.Layer>(null);
   const nodes = useRef(new Map<string, Konva.Group>());
@@ -85,7 +88,7 @@ export function PlaybackLayer() {
             else nodes.current.delete(p.id);
           }}
         >
-          <Circle radius={PERFORMER_RADIUS} fill={p.color} stroke="#111827" strokeWidth={1} />
+          <ShapeMark shape={shapeOfPerformer(p, groups)} radius={PERFORMER_RADIUS} fill={p.color} stroke="#111827" strokeWidth={1} />
           <Text
             text={p.label}
             x={-PERFORMER_RADIUS}

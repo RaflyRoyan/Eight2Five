@@ -26,7 +26,7 @@ export function addGroup(show: Show, name: string, id = newId("grp")): Show {
 }
 
 /** Ganti warna grup memberi warna baru ke semua anggotanya (warna performer = warna grup, D38). */
-export function updateGroup(show: Show, id: string, patch: Partial<Pick<PerformerGroup, "name" | "color">>): Show {
+export function updateGroup(show: Show, id: string, patch: Partial<Pick<PerformerGroup, "name" | "color" | "shape">>): Show {
   if (!show.groups.some((g) => g.id === id)) return show;
   const groups = show.groups.map((g) => (g.id === id ? { ...g, ...patch } : g));
   const performers = patch.color ? show.performers.map((p) => (p.groupId === id ? { ...p, color: patch.color! } : p)) : show.performers;

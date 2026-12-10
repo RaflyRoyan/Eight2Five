@@ -110,7 +110,7 @@ interface EditorState {
   // roster dan grup (D38)
   updatePerformer(id: string, patch: PerformerPatch): void;
   addGroup(name: string): string;
-  updateGroup(id: string, patch: Partial<Pick<PerformerGroup, "name" | "color">>): void;
+  updateGroup(id: string, patch: Partial<Pick<PerformerGroup, "name" | "color" | "shape">>): void;
   deleteGroup(id: string): void;
   /** Masukkan performer ke grup (null = lepas dari grup). */
   assignGroup(ids: string[], groupId: string | null): void;

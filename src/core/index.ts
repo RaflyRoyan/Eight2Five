@@ -17,3 +17,4 @@ export * from "./score";
 export * from "./measure";
 export * from "./ruler";
 export * from "./bulk";
+export * from "./performerShape";

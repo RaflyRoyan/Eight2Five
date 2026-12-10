@@ -1,7 +1,8 @@
 import Konva from "konva";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Circle, Layer, Rect, Stage } from "react-konva";
-import { YARDS_PER_STEP, groupKey, snapToStep, type Point } from "../core";
+import { Group, Layer, Rect, Stage } from "react-konva";
+import { ShapeMark } from "./ShapeMark";
+import { YARDS_PER_STEP, groupKey, shapeOfPerformer, snapToStep, type Point } from "../core";
 import { PX_PER_YARD, fieldPixelSize, pxToYard, yardToPx } from "../render/coords";
 import { selectCurrentSet, useEditor } from "../store/editor";
 import { usePlayback } from "../store/slots/playback";
@@ -248,7 +249,11 @@ export function FieldCanvas() {
         <Layer listening={false} opacity={0.3}>
           {ghosts.map((p) => {
             const q = yardToPx(prev!.positions[p.id], ft);
-            return <Circle key={p.id} x={q.x} y={q.y} radius={PERFORMER_RADIUS} stroke={p.color} strokeWidth={2} dash={[3, 2]} />;
+            return (
+              <Group key={p.id} x={q.x} y={q.y}>
+                <ShapeMark shape={shapeOfPerformer(p, show.groups)} radius={PERFORMER_RADIUS} stroke={p.color} strokeWidth={2} dash={[3, 2]} />
+              </Group>
+            );
           })}
         </Layer>
         <PropsLayer />
@@ -259,6 +264,7 @@ export function FieldCanvas() {
               id={p.id}
               label={p.label}
               color={p.color}
+              shape={shapeOfPerformer(p, show.groups)}
               x={yardToPx(current.positions[p.id], ft).x}
               y={yardToPx(current.positions[p.id], ft).y}
               selected={selectedSet.has(p.id)}

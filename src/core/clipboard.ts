@@ -52,7 +52,7 @@ export function pasteSets(show: Show, afterSetId: string, clip: SetClip, makeId:
   for (const g of clip.groups) {
     let hit = groups.find((x) => x.name.toLowerCase() === g.name.toLowerCase());
     if (!hit) {
-      hit = { id: makeId("grp"), name: g.name, color: g.color };
+      hit = { id: makeId("grp"), name: g.name, color: g.color, ...(g.shape ? { shape: g.shape } : {}) };
       groups = [...groups, hit];
     }
     groupMap.set(g.id, hit.id);

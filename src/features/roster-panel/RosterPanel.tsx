@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { UNGROUPED, groupKey } from "../../core";
+import { PERFORMER_SHAPES, PERFORMER_SHAPE_LABELS, UNGROUPED, groupKey, type PerformerShape } from "../../core";
 import { useEditor } from "../../store/editor";
 import { useUi } from "../../store/ui";
 import { exportRosterCsv, importRosterCsv } from "./csv";
@@ -102,6 +102,17 @@ export function RosterPanel() {
               <span className="flex items-center gap-1">
                 <TextCell value={g.name} label="Nama grup" onCommit={(v) => ed().updateGroup(g.id, { name: v })} />
                 <input type="color" className="h-6 w-7 shrink-0 cursor-pointer rounded border border-gray-600 bg-transparent p-0" aria-label="Warna grup" value={g.color} onChange={(e) => ed().updateGroup(g.id, { color: e.target.value })} />
+                <select
+                  className="h-6 shrink-0 rounded border border-gray-600 bg-gray-800 px-0.5 text-[11px] text-gray-100"
+                  aria-label="Bentuk titik grup"
+                  title="Bentuk titik anggota grup di kanvas, PDF, video, dan viewer"
+                  value={g.shape ?? "circle"}
+                  onChange={(e) => ed().updateGroup(g.id, { shape: e.target.value as PerformerShape })}
+                >
+                  {PERFORMER_SHAPES.map((sh) => (
+                    <option key={sh} value={sh}>{PERFORMER_SHAPE_LABELS[sh]}</option>
+                  ))}
+                </select>
                 <button type="button" className={btn} title="Hapus grup (anggota jadi tanpa grup)" onClick={() => ed().deleteGroup(g.id)}>×</button>
               </span>
             }

@@ -1,4 +1,5 @@
 import { presetField } from "./field";
+import { isPerformerShape } from "./performerShape";
 import { CURRENT_VERSION, DEFAULT_VALIDATION, type DrillFile, type FieldConfig, type Show } from "./model";
 
 /** Versi terlama yang masih bisa dimigrasi. */
@@ -63,12 +64,18 @@ function v3ToV4(show: unknown): unknown {
   return { ...show, groups: [] };
 }
 
+/** v4 → v5: grup boleh punya bentuk (opsional); data lama sah apa adanya. */
+function v4ToV5(show: unknown): unknown {
+  return show;
+}
+
 /** Migrasi bertahap: tiap versi lama → versi berikutnya. */
 function migrate(file: { version: number; show: unknown }): { version: number; show: unknown } {
   let f = file;
   if (f.version === 1) f = { version: 2, show: v1ToV2(f.show) };
   if (f.version === 2) f = { version: 3, show: v2ToV3(f.show) };
   if (f.version === 3) f = { version: 4, show: v3ToV4(f.show) };
+  if (f.version === 4) f = { version: 5, show: v4ToV5(f.show) };
   return f;
 }
 
@@ -128,6 +135,7 @@ function assertShow(s: unknown): asserts s is Show {
   if (!Array.isArray(s.groups)) throw new Error("Format file tidak valid: groups");
   for (const g of s.groups) {
     if (!isObject(g) || typeof g.id !== "string" || typeof g.name !== "string" || typeof g.color !== "string") throw new Error("Format file tidak valid: grup");
+    if (g.shape !== undefined && !isPerformerShape(g.shape)) throw new Error("Format file tidak valid: grup (bentuk)");
   }
   const groupIds = new Set((s.groups as Array<{ id: string }>).map((g) => g.id));
   for (const p of s.performers) {

@@ -99,7 +99,11 @@ export const VIEWER_UI_JS = String.raw`
       var p = byId[id]; if (!p) continue;
       var xy = px(pos[id]), dim = q && !matches(p, q);
       ctx.globalAlpha = dim ? 0.18 : 1;
-      ctx.beginPath(); ctx.arc(xy[0], xy[1], view.r, 0, 6.2832); ctx.fillStyle = p.color; ctx.fill();
+      ctx.beginPath();
+      var ol = p.shape && p.shape !== 'circle' ? ddOutline(p.shape, view.r) : [];
+      if (ol.length) { for (var oi = 0; oi < ol.length; oi++) { if (oi) ctx.lineTo(xy[0] + ol[oi][0], xy[1] + ol[oi][1]); else ctx.moveTo(xy[0] + ol[oi][0], xy[1] + ol[oi][1]); } ctx.closePath(); }
+      else ctx.arc(xy[0], xy[1], view.r, 0, 6.2832);
+      ctx.fillStyle = p.color; ctx.fill();
       ctx.lineWidth = state.selected === id ? 3 : 1; ctx.strokeStyle = state.selected === id ? '#111827' : 'rgba(0,0,0,.6)'; ctx.stroke();
       if (state.selected === id || (q && !dim)) { ctx.beginPath(); ctx.arc(xy[0], xy[1], view.r + 4, 0, 6.2832); ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2; ctx.stroke(); }
       if (showLabels) { ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = 'bold ' + Math.max(7, view.r * 0.95) + 'px system-ui,sans-serif'; ctx.fillText(p.label, xy[0], xy[1] + view.r * 0.33); }

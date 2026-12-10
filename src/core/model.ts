@@ -73,11 +73,16 @@ export interface Performer {
   groupId?: string;
 }
 
+/** Bentuk titik performer di kanvas, PDF, video, dan viewer (v5; ditentukan per grup). */
+export type PerformerShape = "circle" | "square" | "triangle" | "diamond" | "cross";
+
 /** Grup performer (Brass, Guard, ...); v4. */
 export interface PerformerGroup {
   id: string;
   name: string;
   color: string;
+  /** Bentuk titik anggota grup (v5). Kosong = lingkaran. */
+  shape?: PerformerShape;
 }
 
 export type Positions = Record<string, Point>;
@@ -161,7 +166,7 @@ export interface Show {
   validation: ValidationSettings;
 }
 
-export const CURRENT_VERSION = 4;
+export const CURRENT_VERSION = 5;
 
 /** Isi file .e2f di disk. */
 export interface DrillFile {

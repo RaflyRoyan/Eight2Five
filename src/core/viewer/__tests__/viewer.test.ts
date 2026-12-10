@@ -187,3 +187,26 @@ describe("runtime UI (DOM palsu)", () => {
     expect(() => new Function(VIEWER_PURE_JS + VIEWER_UI_JS)).not.toThrow();
   });
 });
+
+describe("bentuk performer di viewer", () => {
+  it("ddOutline sama dengan performerOutline inti", async () => {
+    const { performerOutline, PERFORMER_SHAPES } = await import("../../performerShape");
+    const fn = new Function(VIEWER_PURE_JS + "; return ddOutline;")() as (s: string, r: number) => number[][];
+    for (const sh of PERFORMER_SHAPES) {
+      const core = performerOutline(sh, 7).map((p) => [p.x, p.y]);
+      const js = fn(sh, 7);
+      expect(js).toHaveLength(core.length);
+      js.forEach((p, i) => {
+        expect(p[0]).toBeCloseTo(core[i][0]);
+        expect(p[1]).toBeCloseTo(core[i][1]);
+      });
+    }
+  });
+  it("data viewer membawa bentuk per performer", () => {
+    let s = demo();
+    s = { ...s, groups: s.groups.map((g) => ({ ...g, shape: "square" as const })) };
+    const data = buildViewerData(s) as { performers: Array<{ id: string; shape: string }> };
+    expect(data.performers.find((p) => p.id === "p0")!.shape).toBe("square");
+    expect(data.performers.find((p) => p.id === "p5")!.shape).toBe("circle");
+  });
+});

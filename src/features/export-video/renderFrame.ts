@@ -18,6 +18,7 @@ import { gridLines, type GridLevel } from "../../core/grid";
 import { fieldBounds } from "../../core/field";
 import { guideLines } from "../../core/guides";
 import { propCorners, propSize } from "../../core/props";
+import { performerOutline, shapeOfPerformer } from "../../core/performerShape";
 import type { FrameRenderer } from "./ports";
 
 /** Subset CanvasRenderingContext2D yang dipakai renderer. */
@@ -246,7 +247,12 @@ export function createFrameRenderer(init: RendererInit): FrameRenderer {
         ctx.fillStyle = safeColor(p.color);
         ctx.strokeStyle = "#000000";
         ctx.beginPath();
-        ctx.arc(px.x, px.y, radius, 0, Math.PI * 2);
+        const outline = performerOutline(shapeOfPerformer(p, show.groups), radius);
+        if (outline.length === 0) ctx.arc(px.x, px.y, radius, 0, Math.PI * 2);
+        else {
+          outline.forEach((q, i) => (i === 0 ? ctx.moveTo(px.x + q.x, px.y + q.y) : ctx.lineTo(px.x + q.x, px.y + q.y)));
+          ctx.closePath();
+        }
         ctx.fill();
         ctx.stroke();
       }
