@@ -2,6 +2,11 @@ import { create } from "zustand";
 import {
   addPerformer as opAddPerformer,
   addPerformersAt as opAddPerformersAt,
+  addCheckpointAt as opAddCheckpointAt,
+  updateCheckpointOf,
+  removeCheckpointOf,
+  clearCheckpointsOf,
+  transitionOf,
   addSet as opAddSet,
   createEmptyShow,
   deletePerformers as opDeletePerformers,
@@ -38,13 +43,14 @@ import {
   type Show,
 } from "../core";
 
+import { notify } from "./slots/notice";
 import { isEditingLocked } from "./slots/playback";
 
 const HISTORY_LIMIT = 200;
 
 /** Aksi yang mengubah dokumen: diabaikan saat playback berjalan/dijeda (editor read-only). */
 const MUTATING = [
-  "undo", "redo", "beginGesture", "addPerformerAt", "addPerformersAt", "moveSelected", "deleteSelected",
+  "undo", "redo", "beginGesture", "addPerformerAt", "addPerformersAt", "addCheckpoint", "updateCheckpoint", "removeCheckpoint", "clearCheckpoints", "moveSelected", "deleteSelected",
   "addSet", "duplicateSet", "deleteSet", "renameSet", "setDuration", "renameShow", "patchShow",
   "addProp", "updateProp", "moveProp", "deleteProp",
   "updatePerformer", "addGroup", "updateGroup", "deleteGroup", "assignGroup", "importRoster", "setSetNotes", "addSketch", "deleteSketch", "pasteSets",
@@ -87,6 +93,12 @@ interface EditorState {
   addPerformerAt(at: Point): void;
   /** Tambah banyak performer sekaligus (satu undo); opsional langsung ke grup. Maksimal 25. */
   addPerformersAt(points: Point[], groupId?: string | null): void;
+  /** Tambah checkpoint di titik `at` untuk performer terpilih pada transisi set aktif → set berikutnya. */
+  addCheckpoint(at: Point): void;
+  updateCheckpoint(performerId: string, checkpointId: string, patch: { x?: number; y?: number; count?: number }): void;
+  removeCheckpoint(performerId: string, checkpointId: string): void;
+  /** Hapus semua checkpoint performer terpilih pada transisi set aktif. */
+  clearCheckpoints(): void;
   moveSelected(deltas: Record<string, Point>): void;
   deleteSelected(): void;
   addSet(): void;
@@ -192,6 +204,38 @@ export const useEditor = create<EditorState>((set) => lockMutations({
       const r = opAddPerformersAt(s.show, s.currentSetId, points, groupId);
       return { ...pushHistory(s, r.show), selection: r.ids };
     }),
+
+  addCheckpoint: (at) =>
+    set((s) => {
+      if (s.selection.length === 0) {
+        notify("Pilih performer dulu, lalu klik titik checkpoint.");
+        return {};
+      }
+      const r = opAddCheckpointAt(s.show, s.currentSetId, s.selection, at, () => newId("cp"));
+      if (r.added === 0) {
+        notify(transitionOf(s.show, s.currentSetId) ? "Checkpoint tidak bisa ditambah: tidak ada ruang count (durasi terlalu pendek) atau performer tidak ada di set berikutnya." : "Set terakhir tidak punya transisi, jadi tidak bisa diberi checkpoint.");
+        return {};
+      }
+      if (r.skipped > 0) notify(`${r.added} performer diberi checkpoint, ${r.skipped} dilewati.`);
+      return pushHistory(s, r.show);
+    }),
+  updateCheckpoint: (pid, cid, patch) =>
+    set((s) => {
+      const next = updateCheckpointOf(s.show, s.currentSetId, pid, cid, patch);
+      if (next === s.show) {
+        if (patch.count !== undefined) notify("Count tidak sah: harus bilangan bulat di dalam transisi dan belum dipakai checkpoint lain.");
+        return {};
+      }
+      return pushHistory(s, next);
+    }),
+  removeCheckpoint: (pid, cid) => set((s) => {
+    const next = removeCheckpointOf(s.show, s.currentSetId, pid, cid);
+    return next === s.show ? {} : pushHistory(s, next);
+  }),
+  clearCheckpoints: () => set((s) => {
+    const next = clearCheckpointsOf(s.show, s.currentSetId, s.selection);
+    return next === s.show ? {} : pushHistory(s, next);
+  }),
 
   // Dipakai saat drag: update transient (tanpa history); history dicatat endGesture().
   moveSelected: (deltas) =>

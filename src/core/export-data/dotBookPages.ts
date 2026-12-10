@@ -80,7 +80,7 @@ export function buildDotBookPage(show: Show, paper: PaperSize, group: PerformerR
     const w = (i: number) => COLS[i].frac * tableW - 6;
     const cells: string[][] = [
       [r.setName],
-      [`${r.startCount}-${r.startCount + r.durationCounts - 1}`, `(${r.durationCounts} ct)`],
+      r.checkpoint ? [`tiba count ${r.startCount}`, `(${r.durationCounts} ct)`] : [`${r.startCount}-${r.startCount + r.durationCounts - 1}`, `(${r.durationCounts} ct)`],
       [`${r.coordinates.x.toFixed(2)}, ${r.coordinates.y.toFixed(2)}`],
       [r.notation.x, r.notation.y],
       [formatStepsToFive(r.stepsToFive) || "-"],

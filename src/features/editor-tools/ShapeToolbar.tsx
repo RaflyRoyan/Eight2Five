@@ -40,6 +40,15 @@ export function ShapeToolbar() {
         }}
       />
       <IconButton
+        icon="checkpoint"
+        label="Checkpoint: pilih performer lalu klik titik singgah di jalur menuju set berikutnya (sebelum itu, set aktif harus punya set sesudahnya)"
+        active={active === "checkpoint"}
+        onClick={() => {
+          if (active !== "checkpoint") useUi.getState().setTool("select");
+          useToolStore.getState().setActive(active === "checkpoint" ? null : "checkpoint");
+        }}
+      />
+      <IconButton
         icon="ruler"
         label="Ukur: drag dua titik untuk melihat jarak (yard dan step) dan sudut; berguna memeriksa kelurusan"
         active={active === "measure"}

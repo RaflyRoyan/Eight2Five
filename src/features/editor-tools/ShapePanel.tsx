@@ -55,7 +55,7 @@ export function ShapePanel() {
   const selCount = useEditor((s) => s.selection.length);
   const hashStandard = useEditor((s) => s.show.hashStandard);
   const fieldType = useEditor((s) => s.show.field);
-  const showShapeSettings = t.active !== null && t.active !== "place" && t.active !== "measure" && t.active !== "bulk";
+  const showShapeSettings = t.active !== null && t.active !== "place" && t.active !== "measure" && t.active !== "bulk" && t.active !== "checkpoint";
   const groups = useEditor((s) => s.show.groups);
   const sketches = useEditor((s) => selectCurrentSet(s).sketches);
   const off = selCount === 0;
@@ -64,7 +64,9 @@ export function ShapePanel() {
     <div className="space-y-3 border-t border-gray-700 p-3">
       <h3 className="text-sm font-semibold text-gray-200">Bentuk &amp; operasi</h3>
       <p className="text-xs text-gray-400">
-        {t.active === "bulk"
+        {t.active === "checkpoint"
+          ? "Checkpoint: klik titik di kanvas untuk menambah titik singgah bagi performer terpilih (Esc = selesai). Detailnya di panel Checkpoint."
+          : t.active === "bulk"
           ? "+ Banyak: drag di kanvas untuk menaruh performer baru sepanjang garis/lingkaran/blok. Bisa langsung masuk grup. Maksimal 25 sekali buat; satu undo."
           : t.active === "measure"
           ? "Ukur: drag dari titik awal ke titik akhir. Hasil tetap tampil sampai Esc. Titik tidak di-snap, jadi angka menunjukkan posisi sebenarnya."

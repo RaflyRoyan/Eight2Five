@@ -13,7 +13,8 @@ import { DEFAULT_BULK, normalizeBulk, type BulkOptions } from "../../core/bulk";
 /** "sketch" = gambar garis bantu (bukan menggerakkan performer). */
 /** "measure" = alat ukur jarak/sudut (tidak mengubah posisi). */
 /** "bulk" = tambah banyak performer sekaligus lewat gestur bentuk (maks. 25). */
-export type ActiveTool = ShapeToolId | "place" | "sketch" | "measure" | "bulk" | null;
+/** "checkpoint" = klik titik singgah untuk performer terpilih pada transisi set aktif. */
+export type ActiveTool = ShapeToolId | "place" | "sketch" | "measure" | "bulk" | "checkpoint" | null;
 
 interface ToolState {
   active: ActiveTool;

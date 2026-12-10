@@ -208,3 +208,56 @@ describe("salin/tempel set", () => {
     expect(r.show.sets[1].checkpoints).toBeUndefined();
   });
 });
+
+import { addCheckpointAt, clearCheckpointsOf, removeCheckpointOf, transitionOf, updateCheckpointOf } from "../checkpointOps";
+
+describe("operasi checkpoint atas show", () => {
+  let n = 0;
+  const mk = () => `cp${++n}`;
+  function row(): Show {
+    let s = createEmptyShow("t");
+    s = addPerformer(s, "set-1", { x: 0, y: 10 }, "a");
+    s = addPerformer(s, "set-1", { x: 0, y: 12 }, "b");
+    s = addSet(s, "set-1", "set-2");
+    return {
+      ...s,
+      sets: s.sets.map((x, i) => (i === 1 ? { ...x, positions: { a: { x: 20, y: 10 }, b: { x: 20, y: 12 } } } : { ...x, durationCounts: 8 })),
+    };
+  }
+  it("set terakhir tidak punya transisi", () => {
+    expect(transitionOf(row(), "set-2")).toBeNull();
+    expect(addCheckpointAt(row(), "set-2", ["a"], { x: 5, y: 5 }, mk).added).toBe(0);
+  });
+  it("beberapa performer berbelok bersama dengan offset tujuan dipertahankan", () => {
+    const r = addCheckpointAt(row(), "set-1", ["a", "b"], { x: 10, y: 20 }, mk);
+    expect(r.added).toBe(2);
+    expect(r.show.sets[0].checkpoints?.a[0]).toMatchObject({ x: 10, y: 20 });
+    expect(r.show.sets[0].checkpoints?.b[0]).toMatchObject({ x: 10, y: 22 });
+  });
+  it("performer yang tidak ada di kedua set dilewati", () => {
+    const r = addCheckpointAt(row(), "set-1", ["a", "zzz"], { x: 10, y: 20 }, mk);
+    expect(r.added).toBe(1);
+    expect(r.skipped).toBe(1);
+  });
+  it("update: count harus sah dan unik; daftar diurut ulang", () => {
+    let s = addCheckpointAt(row(), "set-1", ["a"], { x: 5, y: 15 }, mk).show;
+    s = addCheckpointAt(s, "set-1", ["a"], { x: 15, y: 15 }, mk).show;
+    const [c1, c2] = s.sets[0].checkpoints!.a;
+    expect(updateCheckpointOf(s, "set-1", "a", c2.id, { count: c1.count })).toBe(s); // bentrok
+    expect(updateCheckpointOf(s, "set-1", "a", c2.id, { count: 8 })).toBe(s); // di luar rentang
+    expect(updateCheckpointOf(s, "set-1", "a", c2.id, { count: 2.5 })).toBe(s);
+    const swapped = updateCheckpointOf(s, "set-1", "a", c2.id, { count: 1 });
+    expect(swapped.sets[0].checkpoints!.a.map((c) => c.id)).toEqual([c2.id, c1.id]);
+    const moved = updateCheckpointOf(s, "set-1", "a", c1.id, { x: 1, y: 2 });
+    expect(moved.sets[0].checkpoints!.a[0]).toMatchObject({ x: 1, y: 2 });
+  });
+  it("hapus satu dan hapus semua", () => {
+    let s = addCheckpointAt(row(), "set-1", ["a", "b"], { x: 5, y: 15 }, mk).show;
+    const id = s.sets[0].checkpoints!.a[0].id;
+    s = removeCheckpointOf(s, "set-1", "a", id);
+    expect(s.sets[0].checkpoints!.a).toBeUndefined();
+    expect(s.sets[0].checkpoints!.b).toHaveLength(1);
+    s = clearCheckpointsOf(s, "set-1", ["b"]);
+    expect(s.sets[0].checkpoints).toBeUndefined();
+  });
+});

@@ -36,6 +36,7 @@ const PATHS = {
       <path d="M17.5 14v6M14.5 17h6" />
     </>
   ),
+  checkpoint: <path d="M6 21V4M6 5h11l-2.5 3.5L17 12H6" />,
   ruler: <path d="M3.5 16.5l13-13 4 4-13 13zM7 13l2 2M10 10l2 2M13 7l2 2" />,
   sketch: <path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19zM14 7l3 3" />,
   grid: (

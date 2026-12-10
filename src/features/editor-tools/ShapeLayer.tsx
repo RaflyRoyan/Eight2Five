@@ -78,7 +78,7 @@ export function ShapeLayer() {
 
   const refreshPreview = (g: Gesture, tool: Exclude<typeof active, null | "place">) => {
     const settings = useToolStore.getState().settings;
-    if (tool === "measure") {
+    if (tool === "measure" || tool === "checkpoint") {
       setPreview({ dots: [], guide: [] });
       return;
     }
@@ -118,7 +118,7 @@ export function ShapeLayer() {
       useEditor.getState().addPerformersAt(bulkPoints(st.bulk, g), st.bulkGroupId);
       return;
     }
-    if (tool === "measure") return; // hasil ukur tetap tampil sampai Esc / ganti alat
+    if (tool === "measure" || tool === "checkpoint") return; // ukur: hasil tetap tampil sampai Esc; checkpoint: ditangani saat klik
     if (tool === "sketch") {
       const pts = settings.sketchKind === "free" && g.path ? g.path : [g.start, g.end];
       useEditor.getState().addSketch(settings.sketchKind, pts);
@@ -142,6 +142,10 @@ export function ShapeLayer() {
     const st = useToolStore.getState();
     const p = toYard(stage, active !== "place" && active !== "measure");
     if (!p) return;
+    if (active === "checkpoint") {
+      useEditor.getState().addCheckpoint(p);
+      return;
+    }
     if (active === "place") {
       const f = st.pendingFormation;
       const { ids, positions } = activeSelection();

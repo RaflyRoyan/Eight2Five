@@ -114,3 +114,4 @@ export function fitCheckpoints(cps: readonly Checkpoint[] | undefined, oldDurati
     newDuration,
   );
 }
+
