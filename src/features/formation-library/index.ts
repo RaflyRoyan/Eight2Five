@@ -1,4 +1,4 @@
 import { registerSidePanel } from "../registry";
 import { FormationPanel } from "./FormationPanel";
 
-registerSidePanel({ id: "formation-library", order: 110, component: FormationPanel });
+registerSidePanel({ id: "formation-library", title: "Formasi", order: 110, component: FormationPanel });

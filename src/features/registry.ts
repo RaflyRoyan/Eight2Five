@@ -43,6 +43,8 @@ export interface BottomTab extends Base {
 }
 /** Panel di kolom kanan, di bawah Properti. */
 export interface SidePanel extends Base {
+  /** Judul di kepala akordeon panel kanan. */
+  title: string;
   component: ComponentType;
 }
 /** Layer di dalam Stage Konva, di atas performer. Dirender di dalam <Stage>, jadi harus mengembalikan elemen react-konva (mis. <Layer>). */
