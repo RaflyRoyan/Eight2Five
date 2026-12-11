@@ -65,7 +65,7 @@ export function ShapePanel() {
       <h3 className="text-sm font-semibold text-gray-200">Bentuk &amp; operasi</h3>
       <p className="text-xs text-gray-400">
         {t.active === "checkpoint"
-          ? "Checkpoint: klik titik di kanvas untuk menambah titik singgah bagi performer terpilih (Esc = selesai). Detailnya di panel Checkpoint."
+          ? "Jalur: TARIK di kanvas untuk menggambar jalur performer terpilih (count dihitung otomatis), atau KLIK untuk satu titik singgah. Esc = selesai."
           : t.active === "bulk"
           ? "+ Banyak: drag di kanvas untuk menaruh performer baru sepanjang garis/lingkaran/blok. Bisa langsung masuk grup. Maksimal 25 sekali buat; satu undo."
           : t.active === "measure"

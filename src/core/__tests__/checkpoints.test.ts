@@ -331,3 +331,57 @@ describe("waktu gerak (tahan)", () => {
     }
   });
 });
+
+import { applyDrawnPath } from "../checkpointOps";
+import { checkpointsFromPath } from "../checkpoints";
+
+describe("jalur gambar tangan", () => {
+  let n = 0;
+  const mk = () => `d${++n}`;
+  const A = { x: 0, y: 0 };
+  const B = { x: 20, y: 0 };
+  it("jalur siku: satu checkpoint di sudut, count sebanding panjang", () => {
+    const drawn = [{ x: 0, y: 5 }, { x: 0, y: 10 }, { x: 10, y: 10 }, { x: 20, y: 10 }, { x: 20, y: 5 }];
+    const r = checkpointsFromPath(A, B, 12, drawn, undefined, mk)!;
+    expect(r.length).toBe(2);
+    expect(r[0]).toMatchObject({ x: 0, y: 10 });
+    expect(r[1]).toMatchObject({ x: 20, y: 10 });
+    expect(r[0].count).toBeLessThan(r[1].count);
+    expect(r[1].count).toBeLessThan(12);
+  });
+  it("jalur lurus: tanpa checkpoint", () => {
+    expect(checkpointsFromPath(A, B, 8, [{ x: 5, y: 0.1 }, { x: 10, y: -0.1 }, { x: 15, y: 0 }], undefined, mk)).toEqual([]);
+  });
+  it("terlalu banyak belokan untuk count: disederhanakan", () => {
+    const zig = Array.from({ length: 40 }, (_, i) => ({ x: i * 0.5, y: i % 2 ? 4 : -4 }));
+    const r = checkpointsFromPath(A, B, 5, zig, undefined, mk)!;
+    expect(r.length).toBeLessThanOrEqual(4);
+  });
+  it("hormati jendela gerak (titik tahan tetap, checkpoint di dalamnya)", () => {
+    const hold = withWindow(undefined, 12, 4, 12, mk)!;
+    const r = checkpointsFromPath(A, B, 12, [{ x: 10, y: 8 }], hold, mk)!;
+    expect(r[0].hold).toBe("from");
+    const mid = r.find((c) => !c.hold)!;
+    expect(mid.count).toBeGreaterThan(4);
+    expect(mid.count).toBeLessThan(12);
+  });
+  it("banyak performer: bentuk sama digeser sesuai tujuan; menimpa checkpoint lama", () => {
+    let s = createEmptyShow("t");
+    s = addPerformer(s, "set-1", { x: 0, y: 0 }, "a");
+    s = addPerformer(s, "set-1", { x: 0, y: 2 }, "b");
+    s = addSet(s, "set-1", "set-2");
+    s = { ...s, sets: s.sets.map((x, i) => (i === 1 ? { ...x, positions: { a: { x: 20, y: 0 }, b: { x: 20, y: 2 } } } : { ...x, durationCounts: 12 })) };
+    s = setCheckpoints(s, "set-1", "a", [cp("old", 3, 3, 3)]);
+    const r = applyDrawnPath(s, "set-1", ["a", "b"], [{ x: 0, y: 10 }, { x: 20, y: 10 }], mk);
+    expect(r.changed).toBe(2);
+    const a = r.show.sets[0].checkpoints!.a;
+    const b = r.show.sets[0].checkpoints!.b;
+    expect(a.some((c) => c.id === "old")).toBe(false);
+    expect(a[0]).toMatchObject({ x: 0, y: 10 });
+    expect(b[0]).toMatchObject({ x: 0, y: 12 });
+  });
+  it("tidak ada transisi: tidak berubah", () => {
+    const s = twoSets();
+    expect(applyDrawnPath(s, "set-2", ["a"], [{ x: 1, y: 1 }], mk).changed).toBe(0);
+  });
+});

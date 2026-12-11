@@ -3,6 +3,7 @@ import {
   addPerformer as opAddPerformer,
   addPerformersAt as opAddPerformersAt,
   addCheckpointAt as opAddCheckpointAt,
+  applyDrawnPath as opApplyDrawnPath,
   setMoveWindow as opSetMoveWindow,
   staggerMoves as opStaggerMoves,
   updateCheckpointOf,
@@ -52,7 +53,7 @@ const HISTORY_LIMIT = 200;
 
 /** Aksi yang mengubah dokumen: diabaikan saat playback berjalan/dijeda (editor read-only). */
 const MUTATING = [
-  "undo", "redo", "beginGesture", "addPerformerAt", "addPerformersAt", "addCheckpoint", "setMoveWindow", "staggerMoves", "updateCheckpoint", "removeCheckpoint", "clearCheckpoints", "moveSelected", "deleteSelected",
+  "undo", "redo", "beginGesture", "addPerformerAt", "addPerformersAt", "addCheckpoint", "drawCheckpointPath", "setMoveWindow", "staggerMoves", "updateCheckpoint", "removeCheckpoint", "clearCheckpoints", "moveSelected", "deleteSelected",
   "addSet", "duplicateSet", "deleteSet", "renameSet", "setDuration", "renameShow", "patchShow",
   "addProp", "updateProp", "moveProp", "deleteProp",
   "updatePerformer", "addGroup", "updateGroup", "deleteGroup", "assignGroup", "importRoster", "setSetNotes", "addSketch", "deleteSketch", "pasteSets",
@@ -97,6 +98,8 @@ interface EditorState {
   addPerformersAt(points: Point[], groupId?: string | null): void;
   /** Tambah checkpoint di titik `at` untuk performer terpilih pada transisi set aktif → set berikutnya. */
   addCheckpoint(at: Point): void;
+  /** Terapkan jalur gambar tangan (yard) ke performer terpilih pada transisi set aktif. */
+  drawCheckpointPath(points: Point[]): void;
   /** Mulai gerak / tiba (offset count dari awal set aktif) untuk performer terpilih. */
   setMoveWindow(start: number, end: number): void;
   /** Performer terpilih berangkat berselang `gap` count (urut roster). */
@@ -223,6 +226,20 @@ export const useEditor = create<EditorState>((set) => lockMutations({
         return {};
       }
       if (r.skipped > 0) notify(`${r.added} performer diberi checkpoint, ${r.skipped} dilewati.`);
+      return pushHistory(s, r.show);
+    }),
+  drawCheckpointPath: (points) =>
+    set((s) => {
+      if (s.selection.length === 0) {
+        notify("Pilih performer dulu, lalu gambar jalurnya di kanvas.");
+        return {};
+      }
+      const r = opApplyDrawnPath(s.show, s.currentSetId, s.selection, points, () => newId("cp"));
+      if (r.changed === 0) {
+        notify(transitionOf(s.show, s.currentSetId) ? "Jalur tidak bisa dipakai: count terlalu sedikit untuk belokannya. Perpanjang durasi set atau gambar lebih sederhana." : "Set terakhir tidak punya transisi, jadi tidak bisa diberi jalur.");
+        return {};
+      }
+      if (r.failed > 0) notify(`${r.changed} performer diberi jalur, ${r.failed} gagal (count tidak cukup).`);
       return pushHistory(s, r.show);
     }),
   setMoveWindow: (start, end) =>

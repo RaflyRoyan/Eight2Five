@@ -1,4 +1,4 @@
-import { cleanCheckpoints, insertCheckpoint, withWindow } from "./checkpoints";
+import { checkpointsFromPath, cleanCheckpoints, insertCheckpoint, withWindow } from "./checkpoints";
 import type { Checkpoint, Point, Show } from "./model";
 import { setCheckpoints } from "./ops";
 
@@ -117,4 +117,31 @@ export function staggerMoves(show: Show, setId: string, performerIds: string[], 
     next = setCheckpoints(next, setId, ids[i], list);
   }
   return { show: next, changed: ids.length };
+}
+
+/**
+ * Terapkan jalur gambar tangan (yard) ke performer terpilih. Performer pertama yang punya jalur jadi acuan;
+ * yang lain memakai jalur yang sama digeser sebesar selisih posisi tujuannya. Checkpoint biasa lama diganti.
+ */
+export function applyDrawnPath(show: Show, setId: string, performerIds: string[], drawn: Point[], makeId: () => string): { show: Show; changed: number; failed: number } {
+  const t = transitionOf(show, setId);
+  if (!t) return { show, changed: 0, failed: performerIds.length };
+  const ids = performerIds.filter((id) => t.from.positions[id] && t.to.positions[id]);
+  if (ids.length === 0) return { show, changed: 0, failed: performerIds.length };
+  const ref = t.to.positions[ids[0]];
+  let next = show;
+  let changed = 0;
+  let failed = 0;
+  for (const pid of ids) {
+    const b = t.to.positions[pid];
+    const shifted = drawn.map((p) => ({ x: p.x + (b.x - ref.x), y: p.y + (b.y - ref.y) }));
+    const list = checkpointsFromPath(t.from.positions[pid], b, t.from.durationCounts, shifted, t.from.checkpoints?.[pid], makeId);
+    if (!list) {
+      failed++;
+      continue;
+    }
+    next = setCheckpoints(next, setId, pid, list);
+    changed++;
+  }
+  return { show: next, changed, failed };
 }

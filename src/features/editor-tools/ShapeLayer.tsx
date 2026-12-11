@@ -78,8 +78,12 @@ export function ShapeLayer() {
 
   const refreshPreview = (g: Gesture, tool: Exclude<typeof active, null | "place">) => {
     const settings = useToolStore.getState().settings;
-    if (tool === "measure" || tool === "checkpoint") {
+    if (tool === "measure") {
       setPreview({ dots: [], guide: [] });
+      return;
+    }
+    if (tool === "checkpoint") {
+      setPreview({ dots: [], guide: (g.path ?? [g.start, g.end]).flatMap((p) => { const q = yardToPx(p, ft); return [q.x, q.y]; }) });
       return;
     }
     if (tool === "bulk") {
@@ -118,7 +122,15 @@ export function ShapeLayer() {
       useEditor.getState().addPerformersAt(bulkPoints(st.bulk, g), st.bulkGroupId);
       return;
     }
-    if (tool === "measure" || tool === "checkpoint") return; // ukur: hasil tetap tampil sampai Esc; checkpoint: ditangani saat klik
+    if (tool === "checkpoint") {
+      // Klik = satu titik singgah; tarik = gambar seluruh jalur.
+      const path = g.path ?? [];
+      const len = path.slice(1).reduce((n, p, i) => n + Math.hypot(p.x - path[i].x, p.y - path[i].y), 0);
+      if (len < 1.5) useEditor.getState().addCheckpoint(g.start);
+      else useEditor.getState().drawCheckpointPath(path);
+      return;
+    }
+    if (tool === "measure") return; // hasil ukur tetap tampil sampai Esc / ganti alat
     if (tool === "sketch") {
       const pts = settings.sketchKind === "free" && g.path ? g.path : [g.start, g.end];
       useEditor.getState().addSketch(settings.sketchKind, pts);
@@ -142,10 +154,6 @@ export function ShapeLayer() {
     const st = useToolStore.getState();
     const p = toYard(stage, active !== "place" && active !== "measure");
     if (!p) return;
-    if (active === "checkpoint") {
-      useEditor.getState().addCheckpoint(p);
-      return;
-    }
     if (active === "place") {
       const f = st.pendingFormation;
       const { ids, positions } = activeSelection();
@@ -172,7 +180,7 @@ export function ShapeLayer() {
     if (!p) return;
     g.end = p;
     if (active === "measure") setMeasured({ a: g.start, b: p, scale: stage.scaleX() });
-    if (active === "freehand" || (active === "sketch" && useToolStore.getState().settings.sketchKind === "free")) {
+    if (active === "freehand" || active === "checkpoint" || (active === "sketch" && useToolStore.getState().settings.sketchKind === "free")) {
       const last = g.path![g.path!.length - 1];
       if (Math.hypot(p.x - last.x, p.y - last.y) >= MIN_FREEHAND_STEP_YD) g.path!.push(p);
     }

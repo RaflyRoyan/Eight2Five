@@ -5,6 +5,30 @@ import { useToolStore } from "../editor-tools/toolStore";
 
 const btn = "rounded bg-gray-700 px-2 py-1 text-xs hover:bg-gray-600 disabled:opacity-40";
 
+/** Slider count: geser bebas, baru disimpan saat dilepas (satu geser = satu undo). */
+function CountSlider({ value, min, max, onCommit }: { value: number; min: number; max: number; onCommit: (v: number) => void }) {
+  const [draft, setDraft] = useState(value);
+  useEffect(() => setDraft(value), [value]);
+  const commit = () => {
+    if (draft !== value) onCommit(draft);
+  };
+  return (
+    <input
+      type="range"
+      className="w-full accent-blue-500"
+      min={min}
+      max={max}
+      step={1}
+      value={Math.min(max, Math.max(min, draft))}
+      aria-label="Count"
+      onChange={(e) => setDraft(Number(e.target.value))}
+      onPointerUp={commit}
+      onKeyUp={commit}
+      onBlur={commit}
+    />
+  );
+}
+
 /** Angka count (di lagu, 1-based) yang baru di-commit saat blur/Enter. */
 function CountInput({ value, onCommit }: { value: number; onCommit: (v: number) => void }) {
   const [draft, setDraft] = useState(String(value));
@@ -52,14 +76,20 @@ function MoveTiming() {
   return (
     <div className="space-y-1.5 rounded bg-gray-900 p-2 text-xs">
       <div className="font-medium text-gray-300">Waktu gerak{selection.length > 1 ? ` (${selection.length} performer)` : ""}</div>
-      <label className="flex items-center justify-between gap-2 text-gray-400">
-        Diam dulu, mulai jalan di count
-        <CountInput value={base + w.start} onCommit={(v) => apply(v, base + w.end)} />
-      </label>
-      <label className="flex items-center justify-between gap-2 text-gray-400">
-        Tiba di tujuan di count
-        <CountInput value={base + w.end} onCommit={(v) => apply(base + w.start, v)} />
-      </label>
+      <div className="text-gray-400">
+        <div className="flex items-center justify-between gap-2">
+          Diam dulu, mulai jalan di count
+          <CountInput value={base + w.start} onCommit={(v) => apply(v, base + w.end)} />
+        </div>
+        <CountSlider value={base + w.start} min={base} max={base + w.end - 1} onCommit={(v) => apply(v, base + w.end)} />
+      </div>
+      <div className="text-gray-400">
+        <div className="flex items-center justify-between gap-2">
+          Tiba di tujuan di count
+          <CountInput value={base + w.end} onCommit={(v) => apply(base + w.start, v)} />
+        </div>
+        <CountSlider value={base + w.end} min={base + w.start + 1} max={base + t.from.durationCounts} onCommit={(v) => apply(base + w.start, v)} />
+      </div>
       <p className="text-gray-500">Count {base} sampai {base + t.from.durationCounts}. Sebelum jalan performer diam di posisi awal, setelah tiba diam di tujuan. Angka mengikuti performer terpilih pertama.</p>
       <div className="flex items-center gap-1.5 border-t border-gray-800 pt-1.5 text-gray-400">
         Berangkat berurutan, selang
@@ -91,15 +121,20 @@ export function CheckpointPanel() {
           <p className="text-xs text-gray-400">
             {t.from.name} → {t.to.name}, {t.from.durationCounts} count (count {t.from.startCount + 1}–{t.from.startCount + t.from.durationCounts}). Tanpa checkpoint performer berjalan lurus.
           </p>
+          <ol className="list-inside list-decimal space-y-0.5 text-xs text-gray-400">
+            <li>Pilih performer di kanvas.</li>
+            <li>Tekan Gambar jalur, lalu tarik di kanvas dari mana saja; jalur otomatis dibagi per count.</li>
+            <li>Atur kapan diam dan kapan jalan dengan slider.</li>
+          </ol>
           <div className="flex flex-wrap gap-1">
             <button
               className={`${btn} ${active === "checkpoint" ? "ring-1 ring-blue-500 text-blue-300" : ""}`}
               aria-pressed={active === "checkpoint"}
               disabled={selection.length === 0}
-              title="Pilih performer, lalu klik titik di kanvas. Banyak performer berbelok bersama (selisih posisi tujuan dipertahankan)."
+              title="Pilih performer, lalu tarik di kanvas untuk menggambar jalur (count otomatis). Klik = satu titik singgah. Banyak performer: semua mengikuti bentuk jalur yang sama."
               onClick={() => useToolStore.getState().setActive(active === "checkpoint" ? null : "checkpoint")}
             >
-              + Checkpoint
+              ✎ Gambar jalur
             </button>
             <button className={btn} disabled={selection.length === 0} onClick={() => ed().clearCheckpoints()}>
               Hapus checkpoint terpilih

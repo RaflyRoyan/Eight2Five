@@ -41,7 +41,7 @@ export function ShapeToolbar() {
       />
       <IconButton
         icon="checkpoint"
-        label="Checkpoint: pilih performer lalu klik titik singgah di jalur menuju set berikutnya (sebelum itu, set aktif harus punya set sesudahnya)"
+        label="Jalur: pilih performer, lalu tarik di kanvas untuk menggambar jalur ke set berikutnya (klik = satu titik singgah)"
         active={active === "checkpoint"}
         onClick={() => {
           if (active !== "checkpoint") useUi.getState().setTool("select");

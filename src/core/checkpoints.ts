@@ -149,3 +149,76 @@ export function withWindow(cps: readonly Checkpoint[] | undefined, duration: num
   if (end < duration) out.push({ id: ht?.id ?? makeId(), x: 0, y: 0, count: end, hold: "to" });
   return cleanCheckpoints(out, duration).length === out.length ? out : null;
 }
+
+function perpDist(p: Point, a: Point, b: Point): number {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const l2 = dx * dx + dy * dy;
+  if (l2 < EPS) return Math.hypot(p.x - a.x, p.y - a.y);
+  const u = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2));
+  return Math.hypot(p.x - (a.x + dx * u), p.y - (a.y + dy * u));
+}
+
+/** Ramer–Douglas–Peucker: kembalikan indeks titik yang dipertahankan (ujung selalu ikut). */
+function simplifyIdx(pts: readonly Point[], tol: number): number[] {
+  const keep = new Set<number>([0, pts.length - 1]);
+  const stack: Array<[number, number]> = [[0, pts.length - 1]];
+  while (stack.length) {
+    const [s, e] = stack.pop()!;
+    let far = -1;
+    let fd = tol;
+    for (let i = s + 1; i < e; i++) {
+      const d = perpDist(pts[i], pts[s], pts[e]);
+      if (d > fd) {
+        fd = d;
+        far = i;
+      }
+    }
+    if (far >= 0) {
+      keep.add(far);
+      stack.push([s, far], [far, e]);
+    }
+  }
+  return [...keep].sort((a, b) => a - b);
+}
+
+/**
+ * Ubah jalur gambar tangan menjadi checkpoint: disederhanakan (toleransi 0,6 yd, dinaikkan bila terlalu banyak untuk
+ * count yang ada), count dibagi sebanding panjang jalur di dalam jendela gerak performer. Titik tahan dipertahankan.
+ * Jalur hampir lurus → tanpa checkpoint biasa. Null bila tidak ada count tersisa.
+ */
+export function checkpointsFromPath(
+  from: Point, to: Point, duration: number, drawn: readonly Point[], existing: readonly Checkpoint[] | undefined, makeId: () => string,
+): Checkpoint[] | null {
+  const { start, end } = windowOf(existing, duration);
+  const holds = cleanCheckpoints(existing, duration).filter((c) => c.hold);
+  const base = withWindow(holds, duration, start, end, makeId);
+  if (!base) return null;
+  const room = end - start - 1;
+  const all = [from, ...drawn, to];
+  let tol = 0.6;
+  let idx = simplifyIdx(all, tol);
+  while (idx.length - 2 > room && tol < 200) {
+    tol *= 1.4;
+    idx = simplifyIdx(all, tol);
+  }
+  if (idx.length - 2 > room) return null;
+  const pts = idx.map((i) => all[i]);
+  if (pts.length <= 2) return base;
+  let total = 0;
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) {
+    total += dist(pts[i - 1], pts[i]);
+    cum.push(total);
+  }
+  if (total < EPS) return null;
+  const counts: number[] = [];
+  for (let i = 1; i < pts.length - 1; i++) {
+    const want = Math.round(start + ((end - start) * cum[i]) / total);
+    counts.push(Math.min(end - 1, Math.max(start + 1, i > 1 ? Math.max(want, counts[counts.length - 1] + 1) : want)));
+  }
+  for (let i = counts.length - 2; i >= 0; i--) counts[i] = Math.min(counts[i], counts[i + 1] - 1);
+  const mids = counts.map((count, i) => ({ id: makeId(), x: pts[i + 1].x, y: pts[i + 1].y, count }));
+  const out = cleanCheckpoints([...base, ...mids], duration);
+  return out.length === base.length + mids.length ? out : null;
+}
